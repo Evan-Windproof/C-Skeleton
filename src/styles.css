@@ -136,3 +136,6 @@ legend { padding: 0 0 .65rem; font-weight: 650; max-width: 100%; }
   .top-actions { gap: .5rem; }
   .top-actions .control { font-size: .8rem; }
 }
+
+.language-switch { display: inline-flex; flex-wrap: wrap; gap: .25rem; }
+.language-switch .control[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }

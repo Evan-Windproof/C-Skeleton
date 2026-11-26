@@ -1,0 +1,539 @@
+{
+  "module": {
+    "title": "Compound Types and the Standard Library",
+    "description": "Work with real data using structures, callbacks, strings, and the standard library."
+  },
+  "lessons": {
+    "types-struct": {
+      "title": "Structures with struct",
+      "summary": "A structure groups related data into one object with named members. A temperature reading, for example, can hold both an ID and a measurement so that you can pass, store, or copy them together. Use the dot operator to access a member. Naming the members in an initializer also makes each value’s purpose clear. Start by deciding what the group represents, then choose suitable types for its members.",
+      "detail": "Assigning a structure value to another object of the same type copies the member values. For a pointer member, that copies the address; both pointers can still refer to the same object. C11 permits padding between members and at the end, so a structure’s in-memory layout does not define an external file format.",
+      "diagram": [
+        "Declare the record type struct reading",
+        "Initialize an object by naming its members",
+        "Access a member with ."
+      ],
+      "exampleLines": [
+        "struct reading defines two members for the record.",
+        "The designators .id and .temperature show which values initialize which members.",
+        "record.id reads the ID from this object."
+      ],
+      "deepExampleLines": [
+        "second is initialized from first and has its own storage.",
+        "Assigning to second.x updates the copy.",
+        "A pointer member in each structure can still point to the same object."
+      ]
+    },
+    "types-struct-pointer": {
+      "title": "Structure Pointers and ->",
+      "summary": "A structure pointer lets a function access the caller’s original record. The arrow operator follows the pointer and selects a member: p->count dereferences p and accesses count. Use it to update a record in place, follow a link to the next node, or read a field without copying the entire structure. Check that the pointer refers to a live, valid object before accessing a member.",
+      "detail": "p->member is equivalent to (*p).member. The parentheses ensure that dereferencing comes first. In *p.member, the dot binds first and tries to select a member from p itself. An interface that only reads members can take const struct record *, which lets the compiler catch attempts to modify the object through that pointer.",
+      "diagram": [
+        "&job obtains the record’s address",
+        "The parameter holds a copy of that address",
+        "p->done updates the original record"
+      ],
+      "exampleLines": [
+        "&job passes the original record’s address to finish.",
+        "j->done is equivalent to (*j).done.",
+        "The caller sees the update because it reads the same object."
+      ],
+      "deepExampleLines": [
+        "p can hold the address of sample.",
+        "const struct color * allows reading members through p while preventing assignments through it.",
+        "sample itself is still a non-const object and can be updated directly."
+      ]
+    },
+    "types-enum-typedef": {
+      "title": "enum and typedef",
+      "summary": "An enumeration gives meaningful names to integer constants for discrete states such as idle, running, and stopped. Code can make decisions using these names, so readers need not memorize the number for each state. typedef creates an alias for a type, which can make shared or complex declarations easier to read. You can use both together to give a state type a convenient name.",
+      "detail": "The first enumerator defaults to 0 without an explicit value. Each subsequent enumerator defaults to one more than the previous value. In C11, enumeration constants have type int; the implementation chooses the integer type compatible with the enumeration type. Define an explicit encoding for protocol data and validate incoming values separately. typedef introduces an alias for a type.",
+      "diagram": [
+        "Name the states S_IDLE and S_RUNNING",
+        "Use the typedef alias Status",
+        "Dispatch on the named state in switch"
+      ],
+      "exampleLines": [
+        "Status is an alias for the enumeration type.",
+        "The state is initialized with a named enumeration constant.",
+        "switch uses the names to express the actions for each state."
+      ],
+      "deepExampleLines": [
+        "RETRY is explicitly set to 4.",
+        "DONE has no explicit value, so it is 5.",
+        "These enumeration constants can also be used as case labels or compile-time array bounds."
+      ]
+    },
+    "types-function-pointer": {
+      "title": "Function Pointers",
+      "summary": "A function pointer refers to a callable function. Use one to select an operation at runtime or pass a callback to another function. Its declaration specifies the function’s return type and parameters. The function you call through it must have a compatible type. When reading a declaration, find the pointer name in parentheses, then read the parameter list on the right and the return type on the left.",
+      "detail": "int (*op)(int) declares a pointer to a function that takes and returns int. In most expressions, a function name converts to a pointer to the function, so op = twice assigns that pointer and op(4) calls the function. Function pointers form a separate category from object pointers. C11 guarantees no round trip through void * for a function pointer. Calling through an incompatible function type has undefined behavior.",
+      "diagram": [
+        "twice converts to a function pointer matching op",
+        "op(4) calls the function through the pointer",
+        "The function returns its result to the caller"
+      ],
+      "exampleLines": [
+        "The parentheses group op with *, making op a pointer.",
+        "twice has the function type that op expects.",
+        "Both op(4) and (*op)(4) call the function."
+      ],
+      "deepExampleLines": [
+        "Operation names the compatible function pointer type.",
+        "apply passes n to whichever function it receives.",
+        "The two calls share no mutable state."
+      ]
+    },
+    "types-const": {
+      "title": "Ways to Use const",
+      "summary": "The position of const tells you what can be changed. const int *p prevents writes to the integer through p and lets p point elsewhere. int *const p fixes the pointer’s value and still lets you write to the integer if the object is writable. These declarations let an interface express read-only access or a local pointer express that it always refers to the same object. Ask two separate questions when reading them: Can the pointer change? Can the target be written through it?",
+      "detail": "const int *const p prevents reassigning p and writing to the integer through p. If the object was defined as an ordinary int, it can still be modified through its original name or another writable alias. Trying to modify an object defined with const by casting away the qualifier has undefined behavior.",
+      "diagram": [
+        "The read-only view prevents assignment to *view",
+        "A writable name updates the original object",
+        "Reading through the view returns the new value"
+      ],
+      "exampleLines": [
+        "view cannot be used to modify value.",
+        "value was declared without const, so its own name can be used to modify it.",
+        "Both accesses refer to the same object, so the read returns 8."
+      ],
+      "deepExampleLines": [
+        "After initialization, fixed cannot point to a different object.",
+        "The int it points to has no const qualifier.",
+        "Assigning through *fixed writes a new value to left."
+      ]
+    },
+    "types-void-pointer": {
+      "title": "void * as a Generic Object Pointer",
+      "summary": "An interface can use void * to carry an object address when only the recipient knows the concrete type, such as a callback’s context. The pointer gives no target type or element size. Convert it to the appropriate object pointer type before reading the value or using pointer arithmetic. The interface also needs to specify that the object remains valid for the call and whether it can be written through the pointer.",
+      "detail": "C11 permits conversions between object pointers and void *. A valid object pointer converted to void * and back to its original type compares equal to the original pointer. Use const void * for read-only data. Converting to the appropriate type still requires a live, correctly aligned object. Use function pointer types separately to handle function pointers portably.",
+      "diagram": [
+        "&value has type int *",
+        "Carry the object address as void *",
+        "Convert back to int * to read the object"
+      ],
+      "exampleLines": [
+        "The object pointer converts to void *.",
+        "Assignment to int * restores the original pointer type.",
+        "value is still alive, so it can be read as an int."
+      ],
+      "deepExampleLines": [
+        "The caller passes show a read-only context pointer.",
+        "show converts it to const struct job *, as required by the interface.",
+        "The concrete type lets show access members and preserves the read-only qualifier."
+      ]
+    },
+    "types-strings": {
+      "title": "Strings and Character Arrays",
+      "summary": "A C string is a character sequence terminated by a null character. A character array can hold a string or contain raw character data. String length counts the characters before the first null character; the array needs enough capacity for the terminator as well. Keep the terminator within the valid range of the array to prevent string functions from reading past it.",
+      "detail": "char text[] = \"cat\" creates a writable array containing c, a, t, and the null terminator. const char *p = \"cat\" refers to a string literal, which has undefined behavior if modified. strlen takes a pointer and requires a valid terminator. sizeof on the array itself gives its full size in bytes. Use snprintf to format text into a fixed-size array and check its return value for truncation.",
+      "diagram": [
+        "Store cat and its terminator in four character positions",
+        "strlen stops at the first null character",
+        "sizeof gives the size of the entire array in C bytes"
+      ],
+      "exampleLines": [
+        "Initialization copies the literal’s characters and its terminator into the array.",
+        "The array is writable, so the first character can be changed to b.",
+        "strlen excludes the terminator, while sizeof counts the entire array."
+      ],
+      "deepExampleLines": [
+        "%7s reads a word containing no whitespace and stores up to seven characters, leaving a slot for the terminator.",
+        "snprintf uses the fixed \"%s\" format and writes at most sizeof text bytes including the terminator.",
+        "The return value is the required character count without truncation, excluding the terminator. A count of 6 is at least the capacity of 5, indicating truncation."
+      ]
+    },
+    "types-allocation": {
+      "title": "malloc / calloc / realloc / free",
+      "summary": "Use dynamic allocation from the standard library when the amount of data is known only at runtime. malloc requests a block of a specified size. calloc allocates space for a specified number of elements and sets all bits to zero. realloc attempts to resize an allocation, and free releases it. Check for allocation failure, stay within the allocated bounds, and initialize values before reading them. Decide which part of the program releases each block, and stop using every old pointer after release.",
+      "detail": "Before computing count * sizeof *ptr, check that the product fits in size_t. All-zero bits represent integer zero, but the same assumption does not hold for every C type. With a nonzero requested size, realloc returns a null pointer on failure and leaves the original allocation valid. On success, use the returned pointer. Old pointers and their aliases become invalid even if the address appears unchanged. Initialize any added space before reading it.",
+      "diagram": [
+        "Allocate storage for two int objects",
+        "Check the result, initialize the objects, and use them",
+        "Free the storage to end the objects’ lifetimes"
+      ],
+      "exampleLines": [
+        "sizeof *values gives the size of an int without evaluating the pointer being initialized.",
+        "malloc returns uninitialized storage, so write the values before reading them.",
+        "Release the allocation once after the calculation."
+      ],
+      "deepExampleLines": [
+        "calloc clears the bits in the original allocation, so reading values[0] as int yields zero.",
+        "Store the result of realloc in a temporary pointer so the original allocation can still be freed on failure.",
+        "Initialize values[2] in the extended allocation, then release the new allocation."
+      ]
+    },
+    "types-stdlib": {
+      "title": "Common Standard Library Functions",
+      "summary": "The standard library defines interfaces for common tasks such as parsing integers, sorting arrays, finding characters, and handling errors. Read the function’s declaration and check the required argument types, buffer capacities, and valid ranges. A return value may contain a result or indicate success or failure. Check for errors before using results.",
+      "detail": "strtol can set an end pointer to show where conversion stopped. It sets errno to ERANGE when the value is out of range. Set errno to 0 before calling, then check whether any digits were consumed and whether the remaining text meets your rules. qsort takes an element count, an element size, and a comparison function. The comparison function returns a negative number, zero, or a positive number to express order. Comparing the values directly avoids overflow from subtracting large integers.",
+      "diagram": [
+        "Pass the text and the address of the end pointer to strtol",
+        "Check the range, whether conversion occurred, and whether text remains",
+        "Use the result when it meets the input requirements"
+      ],
+      "exampleLines": [
+        "Base 10 requests decimal conversion, and end records where conversion stopped.",
+        "end == text means there was no conversion. Use *end to check for unconsumed characters.",
+        "ERANGE means the result is outside the range of long."
+      ],
+      "deepExampleLines": [
+        "Pass the element count and the size of each element in bytes to qsort.",
+        "The comparator receives two element addresses and converts them back to const int *.",
+        "Combine the results of two comparisons to produce -1, 0, or 1, without subtracting the inputs."
+      ]
+    }
+  },
+  "questions": {
+    "q-types-struct-1": {
+      "prompt": "Which expression reads the id member of the structure object record?",
+      "explanation": "The dot operator takes a structure object on the left and its member name on the right.",
+      "options": {
+        "0": "record->id",
+        "1": "record.id",
+        "2": "record[id]"
+      },
+      "feedback": {
+        "0": "The arrow operator requires a structure pointer on the left.",
+        "2": "Square brackets perform array or pointer subscripting."
+      }
+    },
+    "q-types-struct-2": {
+      "prompt": "What does this code print?",
+      "explanation": "b receives a copy of a. The following assignment changes only b.count.",
+      "options": {
+        "0": "9 9",
+        "1": "4 4",
+        "2": "4 9"
+      },
+      "feedback": {
+        "0": "Copying a structure by value gives its ordinary members separate storage.",
+        "1": "b.count has been assigned 9."
+      }
+    },
+    "q-types-struct-3": {
+      "prompt": "A structure contains an int *data member pointing to a valid object. After copying the structure by value, what do the two data members initially point to?",
+      "explanation": "Copying the structure copies the pointer’s value. It allocates no additional object and does not copy the pointee.",
+      "options": {
+        "0": "The same object",
+        "1": "Two newly allocated objects",
+        "2": "The copy’s data member automatically becomes NULL"
+      },
+      "feedback": {
+        "1": "Creating a new object and copying the data into it requires separate operations.",
+        "2": "Ordinary structure assignment does not clear pointer members."
+      }
+    },
+    "q-types-struct-pointer-1": {
+      "prompt": "p points to a valid struct account object. Complete the member access so that balance increases by 1.",
+      "explanation": "The arrow operator follows the pointer to the structure object and selects its balance member.",
+      "options": {
+        "0": "p.balance",
+        "1": "*p.balance",
+        "2": "p->balance"
+      },
+      "feedback": {
+        "0": "The dot operator requires a structure object on the left. p is a pointer.",
+        "1": "The dot binds first, leaving p undereferenced at the point of member access."
+      }
+    },
+    "q-types-struct-pointer-2": {
+      "prompt": "Which expression is equivalent to p->size?",
+      "explanation": "The parentheses force p to be dereferenced before the dot operator accesses size.",
+      "options": {
+        "0": "(*p).size",
+        "1": "*(p.size)",
+        "2": "&p.size"
+      },
+      "feedback": {
+        "1": "p itself is a pointer and has no size member.",
+        "2": "Taking an address does not make this a valid member access."
+      }
+    },
+    "q-types-struct-pointer-3": {
+      "prompt": "If struct job *p is a null pointer, reading p->done is still valid because the expression only accesses a member.",
+      "explanation": "p->done needs a structure object to locate and read the member. A null pointer refers to no such object.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "0": "The arrow operator still requires a pointer to a valid object."
+      }
+    },
+    "q-types-enum-typedef-1": {
+      "prompt": "What does typedef unsigned long Count; do?",
+      "explanation": "Count denotes the same type as unsigned long and gives it a name appropriate to what it represents.",
+      "options": {
+        "0": "Declares a variable called Count",
+        "1": "Introduces Count as a type alias for unsigned long",
+        "2": "Guarantees that Count is 64 bits wide"
+      },
+      "feedback": {
+        "0": "typedef declares a type name and defines no object.",
+        "2": "typedef does not change the range or implementation-defined width of the underlying type."
+      }
+    },
+    "q-types-enum-typedef-2": {
+      "prompt": "What does this code print when run inside a function?",
+      "explanation": "Because HIGH has no explicit value, its value is one greater than that of the preceding enumerator, LOW.",
+      "options": {
+        "0": "0",
+        "1": "3",
+        "2": "4"
+      },
+      "feedback": {
+        "0": "Only the first enumerator defaults to 0 when no value is specified.",
+        "1": "HIGH takes the preceding value plus one."
+      }
+    },
+    "q-types-enum-typedef-3": {
+      "prompt": "How should a program write a state to a protocol field specified as exactly one octet?",
+      "explanation": "An enumeration object has an implementation-dependent representation. The protocol should define a stable external encoding.",
+      "options": {
+        "0": "Map each state explicitly to its protocol value and write one octet",
+        "1": "Copy sizeof(Status) bytes directly",
+        "2": "Assume every enumeration type is exactly 8 bits wide"
+      },
+      "feedback": {
+        "1": "The object’s size and representation may not match the protocol.",
+        "2": "C11 gives no such width guarantee."
+      }
+    },
+    "q-types-function-pointer-1": {
+      "prompt": "Which declaration gives a pointer to a function that takes an int and returns an int?",
+      "explanation": "The parentheses group op with *, then the rest of the declaration gives the pointed-to function type.",
+      "options": {
+        "0": "int (*op)(int);",
+        "1": "int *op(int);",
+        "2": "int *op;"
+      },
+      "feedback": {
+        "1": "This declares a function returning int *.",
+        "2": "This declares a pointer to an integer object."
+      }
+    },
+    "q-types-function-pointer-2": {
+      "prompt": "Complete the expression so result receives the value returned by calling op with 3.",
+      "explanation": "Use call syntax directly on the function pointer. The function’s return value becomes the value of the expression.",
+      "options": {
+        "0": "op[3]",
+        "1": "op(3)",
+        "2": "&op"
+      },
+      "feedback": {
+        "0": "Array subscripting cannot be applied to a function pointer.",
+        "2": "This takes the address of the pointer variable itself and does not call the function."
+      }
+    },
+    "q-types-function-pointer-3": {
+      "prompt": "Given int (*op)(int), can you cast double transform(double) to that pointer type and call it safely?",
+      "explanation": "The converted pointer type is incompatible with the actual definition. Calling the function through it violates C11’s rules.",
+      "options": {
+        "0": "Yes, the call automatically uses double based on the definition of transform",
+        "1": "Yes, if you cast the return value back to int",
+        "2": "No, the call must use a compatible function type"
+      },
+      "feedback": {
+        "0": "The call expression uses the declared function pointer type and does not inspect the function definition to adjust it.",
+        "1": "Converting the result cannot make the incompatible call valid."
+      }
+    },
+    "q-types-const-1": {
+      "prompt": "Which statement about const int *p is correct?",
+      "explanation": "const qualifies the int accessed through p. The pointer p itself is unqualified.",
+      "options": {
+        "0": "p cannot point elsewhere, but the target is writable through p",
+        "1": "p can point elsewhere, but you cannot assign through *p",
+        "2": "No other access path can modify the integer that p points to"
+      },
+      "feedback": {
+        "0": "This describes int *const p.",
+        "2": "If the original object is writable, a writable alias can still modify it."
+      }
+    },
+    "q-types-const-2": {
+      "prompt": "Complete the declaration so p cannot be reassigned after initialization and *p can be used to update value.",
+      "explanation": "const after the asterisk qualifies the pointer p itself. The pointed-to int remains writable.",
+      "options": {
+        "0": "const int *p",
+        "1": "const int *const p",
+        "2": "int *const p"
+      },
+      "feedback": {
+        "0": "const here prevents writing to the target through p, but p can point elsewhere.",
+        "1": "This pointer does not allow writes to the target."
+      }
+    },
+    "q-types-const-3": {
+      "prompt": "Given const int count = 4;, can you safely modify count by casting &count to int * and writing 8 through it?",
+      "explanation": "A cast changes the expression type and leaves the original object’s qualification intact. C11 gives undefined behavior if you try to write to a const-defined object through an unqualified lvalue.",
+      "options": {
+        "0": "No. Attempting to modify an object defined as const has undefined behavior",
+        "1": "Yes. The cast removes the qualifier from the object",
+        "2": "Yes, provided count is stored outside read-only memory"
+      },
+      "feedback": {
+        "1": "The cast changes the type of the expression. It does not change the definition of count.",
+        "2": "C’s rules apply regardless of where the compiler places the object."
+      }
+    },
+    "q-types-void-pointer-1": {
+      "prompt": "void *p holds &value, where value is a live int object. How can you read its value?",
+      "explanation": "void * gives no accessible target type. Converting back to int * lets you access the original int.",
+      "options": {
+        "0": "Pass *p as an int directly to printf",
+        "1": "Read the value with p + 1",
+        "2": "Convert back to int *, then dereference"
+      },
+      "feedback": {
+        "0": "Dereferencing a void * does not give you an int lvalue.",
+        "1": "C11 provides no arithmetic of this kind on void *, and the expression does not read a value."
+      }
+    },
+    "q-types-void-pointer-2": {
+      "prompt": "ctx was obtained by converting a valid const struct record *. Complete the declaration to restore its concrete type and keep access read-only.",
+      "explanation": "Restore the concrete structure pointer type and keep the target’s const qualification.",
+      "options": {
+        "0": "const struct record *",
+        "1": "const void *",
+        "2": "struct record"
+      },
+      "feedback": {
+        "1": "This still lacks the concrete type needed to access id.",
+        "2": "This declares an object type. A pointer type is needed to hold the address."
+      }
+    },
+    "q-types-void-pointer-3": {
+      "prompt": "What does portable C11 guarantee about storing pointers in void *?",
+      "explanation": "C11 defines a round trip through void * for object pointers. Function pointers follow separate conversion and calling rules.",
+      "options": {
+        "0": "Both object and function pointers can round-trip through void *",
+        "1": "Object pointers can round-trip through void *, without the same guarantee for function pointers",
+        "2": "You can call a function directly through void *"
+      },
+      "feedback": {
+        "0": "Some platforms offer extensions beyond the C11 guarantees.",
+        "2": "void * supplies no function type with the parameters and return type required for a call."
+      }
+    },
+    "q-types-strings-1": {
+      "prompt": "What does this code print?",
+      "explanation": "The string hi has length 2, while the array was explicitly declared to contain 6 char elements.",
+      "options": {
+        "0": "2 6",
+        "1": "2 2",
+        "2": "3 6"
+      },
+      "feedback": {
+        "1": "sizeof counts all the array elements.",
+        "2": "strlen stops at the first null character and excludes it."
+      }
+    },
+    "q-types-strings-2": {
+      "prompt": "Which declaration creates a character array whose first letter you can change?",
+      "explanation": "The array initializer copies the literal, so the program can change the characters in its own array.",
+      "options": {
+        "0": "char *text = \"dog\";",
+        "1": "char text[] = \"dog\";",
+        "2": "const char *text = \"dog\";"
+      },
+      "feedback": {
+        "0": "This points to the literal, which C11 does not allow the program to modify.",
+        "2": "This gives read-only access through the pointer and creates no separate character array."
+      }
+    },
+    "q-types-strings-3": {
+      "prompt": "A sequence contains the character a, a null character, and the character b. What does strlen return for a pointer to the start?",
+      "explanation": "strlen stops at the first null character. The b after it is outside the string.",
+      "options": {
+        "0": "3",
+        "1": "2",
+        "2": "1"
+      },
+      "feedback": {
+        "0": "That is the number of characters in the raw buffer. strlen does not count the whole buffer.",
+        "1": "strlen excludes the null character following a."
+      }
+    },
+    "q-types-allocation-1": {
+      "prompt": "What should you do before reading an int element in storage just allocated successfully by malloc?",
+      "explanation": "malloc provides storage with uninitialized contents.",
+      "options": {
+        "0": "Nothing. The element is guaranteed to be zero",
+        "1": "Call free first, then read from the same address",
+        "2": "Write a valid int value to that element"
+      },
+      "feedback": {
+        "0": "calloc clears the bits. malloc makes no such guarantee.",
+        "1": "free ends the lifetime of the allocated object."
+      }
+    },
+    "q-types-allocation-2": {
+      "prompt": "p has type int *, and the required size fits in size_t. Which portable expression calculates exactly the space for four int elements?",
+      "explanation": "Each element occupies sizeof *p C bytes. Multiply by the element count to obtain the required size.",
+      "options": {
+        "0": "4 * sizeof *p",
+        "1": "4",
+        "2": "4 * sizeof p"
+      },
+      "feedback": {
+        "1": "4 means four C bytes. The size of int varies across implementations.",
+        "2": "This is the size of four pointers. It need not equal the space required for four int objects."
+      }
+    },
+    "q-types-allocation-3": {
+      "prompt": "p is a valid pointer returned by malloc. If realloc(p, new_size) returns NULL for a nonzero size, which statement is correct?",
+      "explanation": "The old allocation remains valid on failure. Store the return value in a temporary pointer before deciding what to do.",
+      "options": {
+        "0": "The original allocation was automatically freed",
+        "1": "The original allocation remains valid and can still be used or freed through p",
+        "2": "After p = realloc(p, new_size), you can recover the original address from NULL"
+      },
+      "feedback": {
+        "0": "Failure to resize to a nonzero size does not free the original object.",
+        "2": "The assignment overwrites the address held in p. NULL does not retain the old address."
+      }
+    },
+    "q-types-stdlib-1": {
+      "prompt": "What does the strtol end pointer tell you?",
+      "explanation": "It distinguishes no conversion, complete consumption of the input, and conversion with trailing characters.",
+      "options": {
+        "0": "How much memory the resulting integer occupies",
+        "1": "That the original number always has a fixed text length",
+        "2": "Where conversion stopped in the input"
+      },
+      "feedback": {
+        "0": "Use sizeof on the corresponding object or type for its storage size.",
+        "1": "The stopping position depends on the input and the specified base."
+      }
+    },
+    "q-types-stdlib-2": {
+      "prompt": "Assuming no range error, what does this code print?",
+      "explanation": "strtol reads the leading 12 and stops at x, which is not a decimal digit. end points to x.",
+      "options": {
+        "0": "12 x",
+        "1": "0 x",
+        "2": "12 followed by a null character"
+      },
+      "feedback": {
+        "1": "The prefix has already been converted. The trailing x does not erase that value.",
+        "2": "x is unconsumed, so end has not reached the terminator."
+      }
+    },
+    "q-types-stdlib-3": {
+      "prompt": "What should the third argument to qsort be when sorting an array of int elements?",
+      "explanation": "qsort needs each element’s size in bytes so that it can locate individual elements.",
+      "options": {
+        "0": "sizeof values",
+        "1": "sizeof values[0]",
+        "2": "The number of array elements"
+      },
+      "feedback": {
+        "0": "For an array object, this is the size of the entire array.",
+        "2": "The element count is the second argument. The third argument gives the size of one element."
+      }
+    }
+  }
+}

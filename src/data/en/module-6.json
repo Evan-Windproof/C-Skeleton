@@ -1,0 +1,590 @@
+{
+  "module": {
+    "title": "Operating Systems Foundations",
+    "description": "Explore buffers, allocators, and kernel startup with user-space models."
+  },
+  "lessons": {
+    "os-user-kernel": {
+      "title": "C in User Mode and Kernel Mode",
+      "summary": "User programs run under restrictions enforced by the operating system. They typically use library interfaces to request access to files, devices, and memory. The kernel performs privileged operations and validates requests from user space first. Code on both sides can use C, but the runtime environment, available libraries, and calling conventions can differ. When reading systems code, first identify where a function runs and who manages its resources.",
+      "detail": "A system call is a platform interface for requesting a service from the kernel. A regular library function may make a system call, perform a calculation in user space, or buffer data there. A kernel often uses a freestanding environment, so a hosted C library, standard input, and malloc are not guaranteed. The permission check below is a user-space model that neither enters kernel mode nor changes the process's permissions.",
+      "diagram": [
+        "The caller provides a simulated handle",
+        "The service checks whether the request is valid",
+        "The service writes the result only on success"
+      ],
+      "exampleLines": [
+        "An ordinary function models a service's argument checks. It accepts only handle 1.",
+        "When the request fails, the caller leaves the uninitialized value unread.",
+        "The second request sets value. The entire example runs in user space."
+      ],
+      "deepExampleLines": [
+        "The hosted C library provides tmpfile and stream operations. This example uses only a temporary file.",
+        "The library may need operating system services internally. The program calls the standard library interface.",
+        "The library handles the implementation details, including whether and when to make system calls."
+      ]
+    },
+    "os-addresses": {
+      "title": "Physical and Virtual Addresses",
+      "summary": "On systems with virtual memory, a program usually runs in its own address space. Hardware uses mappings managed by the operating system to translate virtual addresses into physical locations. The same numeric virtual address can refer to different memory in different address spaces, or it may have no valid mapping. This distinction helps explain process isolation, shared memory, and page faults. An ordinary C pointer cannot be treated directly as a physical address.",
+      "detail": "Paging is one common approach. A virtual address can be split into a page number and an offset within the page. The address space's mapping translates the page number to a page frame, while the offset remains the same. The operating system and hardware work together to check permissions and whether a mapping exists. This example uses small integers and arrays to model the lookup. Real architectures specify their own page sizes, entry formats, and address widths.",
+      "diagram": [
+        "Use division to get the virtual page number",
+        "Look up the corresponding physical page frame in the model",
+        "Use the same page offset to compute the simulated physical location"
+      ],
+      "exampleLines": [
+        "Each page has 16 simulated positions. The example does not access physical memory.",
+        "The virtual page is 2 and the offset is 5. The array maps that page to frame 9.",
+        "9 times 16 plus 5 equals 149."
+      ],
+      "deepExampleLines": [
+        "Both simulated address spaces contain address 1 on page 0.",
+        "Each address space maps page 0 to a different frame.",
+        "Identical virtual addresses resolve to different physical locations."
+      ]
+    },
+    "os-buffers": {
+      "title": "Memory Buffers and Byte Operations",
+      "summary": "A buffer temporarily holds data while reads or writes are in progress, such as data for a disk block or a protocol message. Programs usually track both the capacity and the number of positions filled so they do not read unused space as data. An unsigned char array lets C code work with raw data one C byte at a time. A binary buffer can contain zero values, so read it using its specified length and format.",
+      "detail": "Protocols often define data in octets and specify the order of bytes within multi-byte fields. The example models each octet with an unsigned char element whose value is between 0 and 255. A C byte can have more than eight bits. When decoding, convert the values to an unsigned type large enough for the result and combine them with shifts. This avoids casting an unaligned address to an integer pointer.",
+      "diagram": [
+        "Capacity tells you how much the buffer can hold",
+        "used counts positions that contain valid data",
+        "Interpret the bytes in the order specified by the protocol"
+      ],
+      "exampleLines": [
+        "The capacity is four C bytes. The example writes two.",
+        "The first byte of binary data may be 0 without ending the buffer.",
+        "Read only positions that have been written."
+      ],
+      "deepExampleLines": [
+        "The protocol treats element 0 as the high octet.",
+        "Each sample element has a value from 0 to 255.",
+        "Explicitly shifting and combining values makes the result independent of the host's byte order."
+      ]
+    },
+    "os-memory-operations": {
+      "title": "How memcpy and memset Work",
+      "summary": "memcpy copies a specified number of bytes from the representation of one object to another location. The ranges being copied must not overlap. memset fills a specified range with a repeated byte value, often to initialize a character buffer. Both functions require valid addresses and enough space. They cannot infer capacity from a pointer. Use memmove when the source and destination can overlap.",
+      "detail": "memset converts its second argument to unsigned char and writes that value into each destination byte. Assigning a numeric value to every element of an array of arbitrary type is a different operation. memmove behaves as if it saved the source bytes before writing the destination, so it can move data within one buffer. All byte copies require checking the ranges and the validity of the source data.",
+      "diagram": [
+        "Zero each byte of the destination buffer",
+        "Copy only the first two source bytes",
+        "The last byte keeps its previous zero value"
+      ],
+      "exampleLines": [
+        "memset writes zero to all three positions in dest.",
+        "memcpy copies the first two source bytes. The two arrays do not overlap.",
+        "The third byte is outside the copied range, so it stays zero."
+      ],
+      "deepExampleLines": [
+        "The source spans indices 0 to 2 and the destination spans 1 to 3. The ranges overlap.",
+        "memmove gives the destination the original source bytes a, b, and c.",
+        "The terminating null character at index 4 remains in place."
+      ]
+    },
+    "os-linked-list": {
+      "title": "Linked Lists and Low-Level Data Structures",
+      "summary": "A singly linked list connects nodes with pointers. Each node holds data and the location of the next node. The head pointer identifies the first node, and following next leads through the list until you reach a null pointer. Nodes need not be contiguous. With the insertion point already known, changing the links is enough to reorder them. Keep object lifetimes in mind when traversing or updating the list, especially around the end and any freed nodes.",
+      "detail": "An array offers direct access by index. A linked list normally requires following links from a known node. To insert at the head, link the new node to the old head before updating the head pointer. Real projects need to decide which code owns node storage and how it is released. The examples use variables that are still alive in main. They need no dynamic allocation and are not used as persistent objects.",
+      "diagram": [
+        "The head pointer identifies the first node",
+        "Read the node's data and follow next",
+        "Stop when the pointer becomes NULL"
+      ],
+      "exampleLines": [
+        "The next member of first points to second, which is still alive.",
+        "Check that p is non-null before reading its value or next member.",
+        "The next member of second is null, so the loop does not try to visit another node."
+      ],
+      "deepExampleLines": [
+        "Pass the address of head to push so it can update the pointer object itself.",
+        "Link two to the old head one, then make head point to two.",
+        "Both nodes remain alive in main."
+      ]
+    },
+    "os-allocator": {
+      "title": "How a Simple Memory Allocator Works",
+      "summary": "A bump allocator hands out contiguous slices of a reserved area. It tracks the end of the space already used. On each request it checks the remaining capacity, returns the start of the new slice, and advances the cursor. This is a low-overhead approach for groups of data created and discarded together. This model slices up an ordinary user-space character array and supports neither allocating physical pages nor freeing individual slices.",
+      "detail": "The cursor must be at most the total capacity. Compute the remaining space with capacity - used before comparing it to the requested size. This avoids evaluating used + count before checking for wraparound. Reset the cursor only when all callers have finished using every slice. A general allocator would also handle alignment, freeing, fragmentation, and concurrency. This model hands out slices for byte storage only.",
+      "diagram": [
+        "Take three bytes from the start of an eight-byte buffer",
+        "used advances to 3, where the next allocation starts",
+        "Reject requests larger than the remaining space"
+      ],
+      "exampleLines": [
+        "The cursor starts at 0, within the total capacity.",
+        "After reserving three bytes, advance the cursor without overwriting previously allocated space.",
+        "The example writes to the first byte of the new slice."
+      ],
+      "deepExampleLines": [
+        "The first request takes three bytes, leaving five.",
+        "The second request for six bytes fails and leaves the cursor unchanged.",
+        "The slices borrow storage from the array in pool and cannot be passed to free."
+      ]
+    },
+    "os-mmio": {
+      "title": "Registers and Memory-Mapped I/O",
+      "summary": "Registers can hold internal processor state or expose a device's controls and status. Memory-mapped I/O assigns certain address ranges to a device, so accessing those addresses can issue a command or read device status. Real access depends on mapping permissions, access width, and the device documentation. The examples simulate fields and status bits with ordinary variables, without reading or writing hardware registers.",
+      "detail": "Register accesses can have side effects. A read might clear status, or a write of 1 might clear a particular bit. Use the platform's access interfaces and follow the order and operations the device specifies. Some implementations use volatile to express accesses that must occur. It does not create a mapping for an arbitrary address, guarantee atomicity, or provide the barriers a device may require.",
+      "diagram": [
+        "Model a device status field with a user-space variable",
+        "Read a single snapshot and check the relevant bits",
+        "Choose the next operation according to the documented register behavior"
+      ],
+      "exampleLines": [
+        "simulated_status is an ordinary C object. No device is mapped to it.",
+        "Save the read result in a regular variable, then perform bit operations on the snapshot.",
+        "When bit 2 is 1, the model displays ready."
+      ],
+      "deepExampleLines": [
+        "The two members represent command and status registers.",
+        "An ordinary software branch models a device accepting a command and changing its status.",
+        "On real hardware, the device and platform define how the device responds to the write."
+      ]
+    },
+    "os-assembly": {
+      "title": "How C Relates to Assembly Language",
+      "summary": "C source describes objects, computations, and control flow. A compiler translates it into instructions for a target architecture and calling convention. Assembly represents those instructions as text you can read. Examining assembly can help you understand how a particular system implements arguments, return values, and the stack. The same C code can generate different instructions for different targets or optimization settings. C does not prescribe register allocation or stack layout.",
+      "detail": "With a typical GCC toolchain, run gcc -std=c11 -O0 -S demo.c -o demo.s to generate assembly for inspection. You do not need to write or run assembly to view it. An optimizing compiler may inline functions, evaluate constants in advance, or implement a condition without a branch. To evaluate a translation, compare the observable behavior required by C and use the target ABI to understand its implementation details.",
+      "diagram": [
+        "The source describes an integer sum",
+        "The compiler selects instructions based on the target and its options",
+        "The calling convention specifies how to pass arguments and return values"
+      ],
+      "exampleLines": [
+        "The function gives the operation a name, and main receives the int it returns.",
+        "Save it as demo.c and run gcc -std=c11 -O0 -S demo.c to view the assembly output.",
+        "The ABI and compiler determine where parameters go and which instructions get used."
+      ],
+      "deepExampleLines": [
+        "The conditional expression picks the larger value.",
+        "Generate assembly with -O0 and -O2. The same choice can use different instruction sequences.",
+        "Check that the function returns the larger value for these representable inputs. No particular branch instruction is required."
+      ]
+    },
+    "os-linker-script": {
+      "title": "Object Files and Linker Scripts",
+      "summary": "Object files contain machine code and data, along with symbols and information about references that need adjustment during linking. The linker arranges sections from multiple inputs into one output file. A linker script can specify which input sections belong in an output section, where the sections go, and which symbols name particular locations. Systems software uses these features to control layout. Ordinary user programs typically use their toolchain's default configuration.",
+      "detail": "In a typical ELF toolchain, .text often holds code, .data holds initialized writable data, and .bss represents data that starts at zero. Section names, load addresses, and symbol interpretation depend on the toolchain and target. Use gcc -c to create an object file and readelf -S to inspect its sections. C11 does not prescribe this output.",
+      "diagram": [
+        "Each translation unit produces code, data, and symbols",
+        "The linker combines input sections and resolves references",
+        "A script can constrain the output layout for the platform"
+      ],
+      "exampleLines": [
+        "The objects illustrate read-only initialization, writable initialization, and implicit zero initialization.",
+        "Run gcc -std=c11 -c demo.c -o demo.o and then readelf -S demo.o to inspect the object file.",
+        "Typical ELF layouts distinguish these kinds of data. The printed values follow C initialization rules."
+      ],
+      "deepExampleLines": [
+        "The extern declaration lets this file refer to a name supplied elsewhere.",
+        "In a GNU-style linker script, demo_image_start = .; assigns the current location to the symbol.",
+        "This use of symbols relies on a toolchain convention. The snippet cannot produce an executable by itself and does not access the address."
+      ]
+    },
+    "os-boot": {
+      "title": "Bootloaders and Kernel Startup",
+      "summary": "After power-on, firmware initializes the platform. A bootloader may then locate the kernel image, prepare boot parameters, and transfer control to the kernel's entry point according to the platform's protocol. The kernel establishes its own runtime environment before starting more system components. Platforms can merge or omit stages. The examples model stage transitions in ordinary C programs without creating or running real boot code.",
+      "detail": "The boot interface can specify an image format, memory layout, entry state, and arguments. The division of work between firmware and bootloader varies by platform. Some firmware can load compatible kernel images directly. The exercise checks the conditions for moving between stages without reading or writing disk blocks, setting up page tables, or performing privileged operations.",
+      "diagram": [
+        "Model platform initialization during the firmware stage",
+        "Model the image check during the bootloader stage",
+        "Enter the simulated kernel stage only if the checks pass"
+      ],
+      "exampleLines": [
+        "The two flags model the initialization and loading results.",
+        "Enter the bootloader stage after successful initialization. Enter the kernel stage only after a successful load.",
+        "The output shows the order of stages. No kernel is actually loaded or started."
+      ],
+      "deepExampleLines": [
+        "The argument to after_loader models the Boolean result of the image check.",
+        "Failure transitions to STOPPED instead of the simulated KERNEL stage.",
+        "The platform protocol and boot policy govern the real entry conditions."
+      ]
+    }
+  },
+  "questions": {
+    "q-os-user-kernel-1": {
+      "prompt": "What would a user program typically do when it needs an operation that only the kernel can perform?",
+      "explanation": "The kernel handles requests at controlled entry points and checks permissions. User-mode code cannot execute privileged operations directly.",
+      "options": {
+        "0": "Use an unsigned pointer to access the address",
+        "1": "Request the service through an operating system interface such as a system call",
+        "2": "Rename main to kernel"
+      },
+      "feedback": {
+        "0": "A C type cannot change processor privileges or operating system protections.",
+        "2": "A function's name does not change the program's execution mode."
+      }
+    },
+    "q-os-user-kernel-2": {
+      "prompt": "When writing a kernel in C, you can assume it has the same malloc and standard output as a user process.",
+      "explanation": "The platform and the kernel implementation define the runtime and linking environments. Kernels usually have their own allocation and logging facilities.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "0": "Sharing a programming language does not imply sharing a hosted runtime or resource interfaces."
+      }
+    },
+    "q-os-user-kernel-3": {
+      "prompt": "Does a call to the C standard library always immediately make a system call?",
+      "explanation": "The C library and the kernel are separate layers. What happens depends on the operation and the library's implementation.",
+      "options": {
+        "0": "No. The library may do the work or buffer the operation in user space",
+        "1": "Yes. All C code runs in the kernel",
+        "2": "Never. The interface name is not syscall"
+      },
+      "feedback": {
+        "1": "Ordinary hosted programs typically run in user space.",
+        "2": "A library can call operating system interfaces internally."
+      }
+    },
+    "q-os-addresses-1": {
+      "prompt": "Do identical virtual addresses in different processes necessarily refer to the same physical location?",
+      "explanation": "A virtual address must be interpreted using the process's mapping. Processes can map the same address to different page frames or share a frame.",
+      "options": {
+        "0": "Not necessarily. It depends on each address space's mapping",
+        "1": "Yes. Identical numbers must denote the same physical address",
+        "2": "No. Processes cannot share memory"
+      },
+      "feedback": {
+        "1": "The numeric address alone does not identify the mapping to use.",
+        "2": "Mappings in different address spaces can point to the same physical storage."
+      }
+    },
+    "q-os-addresses-2": {
+      "prompt": "In the integer model below, PAGE is 16 and the virtual address is 19. What is the offset within the page?",
+      "explanation": "The remainder of 19 divided by 16 is 3, which gives the position within the page.",
+      "options": {
+        "0": "1",
+        "1": "3",
+        "2": "19"
+      },
+      "feedback": {
+        "0": "1 is the integer quotient, which gives the page number.",
+        "2": "19 is the entire virtual address."
+      }
+    },
+    "q-os-addresses-3": {
+      "prompt": "A paging model uses 16 positions per page. The page containing virtual address 35 maps to physical frame 6. What is the resulting physical location?",
+      "explanation": "The offset for 35 is 3, and frame 6 begins at 96. Adding them gives 99.",
+      "options": {
+        "0": "96",
+        "1": "35",
+        "2": "99"
+      },
+      "feedback": {
+        "0": "This is only the frame's base address. It omits the offset.",
+        "1": "The virtual page number must be translated through the mapping."
+      }
+    },
+    "q-os-buffers-1": {
+      "prompt": "When receiving data, length is the number of elements already written and capacity is the buffer's capacity. What must be true before writing data[length]?",
+      "explanation": "A write is valid only when the next index is within the buffer.",
+      "options": {
+        "0": "length <= capacity",
+        "1": "length < capacity",
+        "2": "The last byte written is nonzero"
+      },
+      "feedback": {
+        "0": "When the length equals the capacity, the next index is out of bounds.",
+        "2": "Raw buffers allow zero values. Capacity determines the storage boundary."
+      }
+    },
+    "q-os-buffers-2": {
+      "prompt": "The protocol specifies a length of three elements for the raw buffer {1, 0, 2}. How should you process it?",
+      "explanation": "Raw data can contain zeros. The protocol or an explicit length determines field boundaries.",
+      "options": {
+        "0": "Discard everything after the first 0",
+        "1": "Dereference the start of the buffer as an int *",
+        "2": "Use the specified length to interpret all three elements"
+      },
+      "feedback": {
+        "0": "That is a string termination rule. It does not apply to raw data.",
+        "1": "The object type, alignment, and available length may not support that access."
+      }
+    },
+    "q-os-buffers-3": {
+      "prompt": "The unsigned values hi and lo have both been checked to be at most 255. Complete the expression that combines them with hi in the high octet.",
+      "explanation": "The left shift moves hi into the high octet. The bitwise OR puts lo in the low octet.",
+      "options": {
+        "0": "(hi << 8) | lo",
+        "1": "(lo << 8) | hi",
+        "2": "hi | lo"
+      },
+      "feedback": {
+        "1": "This swaps the two octets.",
+        "2": "Without a shift, both values occupy the low bits and overlap."
+      }
+    },
+    "q-os-memory-operations-1": {
+      "prompt": "Which function should you use to shift three bytes one position to the right within a buffer when the source and destination overlap?",
+      "explanation": "memmove defines the result for overlapping ranges as if it saved the source bytes before the copy.",
+      "options": {
+        "0": "memcpy",
+        "1": "memmove",
+        "2": "memset"
+      },
+      "feedback": {
+        "0": "Overlapping copy ranges cause undefined behavior with memcpy.",
+        "2": "memset writes a repeated byte value and does not preserve the source data."
+      }
+    },
+    "q-os-memory-operations-2": {
+      "prompt": "What does the following code print?",
+      "explanation": "memset writes the value 7 to both unsigned char bytes of the array.",
+      "options": {
+        "0": "7 2",
+        "1": "1 2",
+        "2": "7 7"
+      },
+      "feedback": {
+        "0": "memset writes across the entire size of the array.",
+        "1": "The array has already been updated."
+      }
+    },
+    "q-os-memory-operations-3": {
+      "prompt": "In portable C11, memset(int_array, 1, sizeof int_array) always sets each int element to the numeric value 1.",
+      "explanation": "memset writes the byte value 1 repeatedly. The representation of an int may occupy more than one byte.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "0": "Assign the numeric value 1 to each int individually, for example in a loop."
+      }
+    },
+    "q-os-linked-list-1": {
+      "prompt": "When should traversal of a singly linked list with a NULL terminator stop?",
+      "explanation": "A null pointer marks the end of the chain. There are no node members to read through it.",
+      "options": {
+        "0": "When the current node pointer becomes NULL",
+        "1": "When a node's value is 0",
+        "2": "When you encounter a node with a lower address"
+      },
+      "feedback": {
+        "1": "0 can be valid data. The next links determine the end of the list.",
+        "2": "The numeric order of node addresses does not determine list order."
+      }
+    },
+    "q-os-linked-list-2": {
+      "prompt": "item is a new node that has not joined the list. Complete the first step of inserting it at the head while preserving the chain reachable from head.",
+      "explanation": "First make the old head the successor of the new node, then update head.",
+      "options": {
+        "0": "item->next = NULL;",
+        "1": "item->next = head;",
+        "2": "head = item;"
+      },
+      "feedback": {
+        "0": "If the original list is nonempty, this leaves the new head disconnected from it.",
+        "2": "This overwrites the address of the old head before the new node can link to it."
+      }
+    },
+    "q-os-linked-list-3": {
+      "prompt": "With only the head pointer of a singly linked list and no auxiliary index, what does finding the kth node normally require?",
+      "explanation": "A linked list connects nodes through links. The nodes do not have the contiguous layout of an array.",
+      "options": {
+        "0": "Use head + k to jump to the node",
+        "1": "Compare the node addresses and select the smallest as the kth node",
+        "2": "Start at the head and follow next one node at a time"
+      },
+      "feedback": {
+        "0": "This kind of pointer arithmetic requires a shared array. Independent nodes do not satisfy that requirement.",
+        "1": "The numeric value of an address does not encode list order."
+      }
+    },
+    "q-os-allocator-1": {
+      "prompt": "In a bump allocator model with a capacity of eight bytes and three bytes in use, how many bytes can the next request take at most?",
+      "explanation": "Subtract the three bytes in use from the capacity to get five bytes remaining.",
+      "options": {
+        "0": "5",
+        "1": "8",
+        "2": "3"
+      },
+      "feedback": {
+        "1": "That is the total capacity, including space already used.",
+        "2": "Those three bytes have already been assigned to previous requests."
+      }
+    },
+    "q-os-allocator-2": {
+      "prompt": "When can you reset this user-space byte pool, which does not support freeing individual slices?",
+      "explanation": "Resetting the pool allows the next request to reuse old ranges. Reads or writes can conflict if callers still use older slices in those ranges.",
+      "options": {
+        "0": "Immediately after every request",
+        "1": "Once all previously returned slices are out of use",
+        "2": "As long as the pool has some space left"
+      },
+      "feedback": {
+        "0": "The caller may still hold and use the data it was just given.",
+        "2": "The amount of space remaining does not tell you whether old slices are still needed."
+      }
+    },
+    "q-os-allocator-3": {
+      "prompt": "You have confirmed used <= capacity. All three values are size_t. Select the capacity check that avoids an addition before its overflow risk has been ruled out.",
+      "explanation": "Subtract to get the remaining capacity, then compare the request against it. There is no need to evaluate used + count first.",
+      "options": {
+        "0": "used + count <= capacity",
+        "1": "count <= capacity",
+        "2": "count <= capacity - used"
+      },
+      "feedback": {
+        "0": "The addition is evaluated first, and the sum of large values may exceed the representable range.",
+        "1": "This ignores the area that is already in use."
+      }
+    },
+    "q-os-mmio-1": {
+      "prompt": "In memory-mapped I/O, what can reading an address do?",
+      "explanation": "The platform and device define the behavior for that address. It may differ from reading or writing ordinary RAM.",
+      "options": {
+        "0": "It always reads only a cached copy of ordinary memory",
+        "1": "It can read a device register through an established mapping and trigger device-defined side effects",
+        "2": "User-mode programs can always read it directly"
+      },
+      "feedback": {
+        "0": "Device registers often have their own access characteristics and semantics.",
+        "2": "Access usually depends on permissions and whether a suitable mapping exists."
+      }
+    },
+    "q-os-mmio-2": {
+      "prompt": "Casting an integer constant to a pointer to volatile makes C11 establish a valid mapping to a device.",
+      "explanation": "Casting a value does not create an operating system mapping. The integer is not guaranteed to encode a valid address.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "0": "volatile affects access semantics. It cannot change platform permissions or mappings."
+      }
+    },
+    "q-os-mmio-3": {
+      "prompt": "A device manual states that writing 1 to a status register bit clears that bit and writing 0 leaves it unchanged. What value should you pass to the proper platform write interface to clear only bit 2?",
+      "explanation": "Following the device's write semantics, writing 0 to every other bit leaves those bits unchanged.",
+      "options": {
+        "0": "A mask with only bit 2 set, such as 0x04",
+        "1": "Read the current value, OR it with 0x04, and write it back",
+        "2": "A value with every bit set to 0"
+      },
+      "feedback": {
+        "1": "This would write back any other bits that were already 1 and could clear them as well.",
+        "2": "The manual says that writing 0 leaves a bit unchanged, so this would not clear bit 2."
+      }
+    },
+    "q-os-assembly-1": {
+      "prompt": "In a typical GCC toolchain, which option generates assembly text from a C file?",
+      "explanation": "-S stops after generating assembly text, usually as a .s file.",
+      "options": {
+        "0": "-c",
+        "1": "-E",
+        "2": "-S"
+      },
+      "feedback": {
+        "0": "-c normally generates a linkable object file.",
+        "1": "-E stops after preprocessing."
+      }
+    },
+    "q-os-assembly-2": {
+      "prompt": "Compiling the same C function must always produce the same number of assembly instructions.",
+      "explanation": "The target architecture, optimization level, and compiler implementation can all change the instruction sequence.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "0": "C11 defines program behavior and does not specify the number of machine instructions."
+      }
+    },
+    "q-os-assembly-3": {
+      "prompt": "When reading a function call in assembly for a specific platform, where can you learn how it passes arguments to the callee?",
+      "explanation": "The ABI defines conventions for registers, the stack, and return values so separately compiled code can call across those boundaries.",
+      "options": {
+        "0": "Use only the minimum range of int guaranteed by C",
+        "1": "Consult the target's ABI and calling convention documentation",
+        "2": "Infer it from the number of letters in the function name"
+      },
+      "feedback": {
+        "0": "A type's minimum range does not determine the registers or stack locations used for arguments.",
+        "2": "The length of a function's name does not normally determine where arguments go."
+      }
+    },
+    "q-os-linker-script-1": {
+      "prompt": "What does a linker script commonly help control?",
+      "explanation": "It tells the linker how to arrange build artifacts such as code, data, and symbols.",
+      "options": {
+        "0": "How to group input sections into output sections and where to place them",
+        "1": "How to tokenize C source text",
+        "2": "How many lines of standard input to buffer"
+      },
+      "feedback": {
+        "1": "Tokenizing the source is the compiler front end's job.",
+        "2": "The linker's layout rules do not control standard input buffering."
+      }
+    },
+    "q-os-linker-script-2": {
+      "prompt": "What does the .text section usually contain in a typical ELF toolchain?",
+      "explanation": "By toolchain convention, this name is commonly used for executable code.",
+      "options": {
+        "0": "Standard input for each user process",
+        "1": "Machine instructions",
+        "2": "Source code and all its comments"
+      },
+      "feedback": {
+        "0": "Standard input is a runtime stream, not a code section in an object file.",
+        "2": "Compiled code sections normally hold instructions, not the original source."
+      }
+    },
+    "q-os-linker-script-3": {
+      "prompt": "Does C11 require every object file to place a static int without an explicit initializer in a section named .bss?",
+      "explanation": "C11 requires an initial value of zero for such an object. Its representation in a file is up to the implementation.",
+      "options": {
+        "0": "Yes, and .bss always starts at the same offset",
+        "1": "Without .bss, a static int always starts with a random value",
+        "2": "No. .bss is a convention of common object formats and toolchains"
+      },
+      "feedback": {
+        "0": "C11 does not specify an object file format or section offsets.",
+        "1": "A static object's initialization rules do not depend on section names."
+      }
+    },
+    "q-os-boot-1": {
+      "prompt": "What does a bootloader typically do before handing control to the kernel?",
+      "explanation": "The bootloader and kernel follow an interface contract. The kernel relies on the prescribed startup conditions when it takes control.",
+      "options": {
+        "0": "Load or locate the image and prepare arguments and entry state according to the boot protocol",
+        "1": "Start all user applications first",
+        "2": "Ensure all machines enter the kernel through the same standard C main"
+      },
+      "feedback": {
+        "1": "User applications typically start after the kernel and system runtime have been initialized.",
+        "2": "The kernel entry point is platform-specific, and C11 does not define a boot protocol."
+      }
+    },
+    "q-os-boot-2": {
+      "prompt": "Printing firmware, loader, and kernel in order from a regular terminal program starts a real kernel.",
+      "explanation": "The output models the stage changes. It does not grant privileges, load an image, or transfer control to the kernel entry point.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "0": "Printing strings does not change the host system's execution mode."
+      }
+    },
+    "q-os-boot-3": {
+      "prompt": "Complete the check in the user-space model below so that it enters KERNEL only when the check succeeds.",
+      "explanation": "A nonzero value indicates success in this model, so only that case should return KERNEL.",
+      "options": {
+        "0": "image_ok == 0",
+        "1": "1",
+        "2": "image_ok != 0"
+      },
+      "feedback": {
+        "0": "Zero represents failure, so this condition would treat failure as success.",
+        "1": "An always-true condition ignores the check result."
+      }
+    }
+  }
+}

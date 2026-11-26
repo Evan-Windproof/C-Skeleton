@@ -1,0 +1,478 @@
+{
+  "module": {
+    "title": "Functions and Program Organization",
+    "description": "Organize code with functions and understand pass-by-value, scope, and multi-file builds."
+  },
+  "lessons": {
+    "fn-declaration": {
+      "title": "Function Declarations and Definitions",
+      "summary": "A function is a named operation that can be called from several places. Its declaration tells the compiler the name, parameter types, and return type. Its definition supplies the body that runs. Make a declaration with parameter types visible before calling the function so the compiler can catch mismatches. In a small program, you can put the definition first or provide a prototype followed later by the definition.",
+      "detail": "In a prototype such as int add(int left, int right);, parameter names are optional, but their types are required. The definition must match the declared parameter and return types. In C11, the standalone declaration int add(); leaves the number and types of parameters unspecified. Write int add(void); for a function that takes no arguments so the compiler can check calls.",
+      "diagram": [
+        "Read the declaration of int twice(int n).",
+        "main uses the prototype to call twice(6).",
+        "The function body computes and returns the result."
+      ],
+      "exampleLines": [
+        "A semicolon ends the prototype. The function body appears later.",
+        "main can check its call against the prototype even though the definition comes later.",
+        "The definition at the end doubles its input. The example uses an input whose doubled value is representable."
+      ],
+      "deepExampleLines": [
+        "The complete definition appears before main, making it visible at the call site.",
+        "The void parameter list means five takes no arguments.",
+        "static gives the helper internal linkage within this translation unit."
+      ]
+    },
+    "fn-parameters": {
+      "title": "Parameters and Pass-by-Value",
+      "summary": "When you call a function, the argument expressions produce values that initialize the function’s own parameters. Each parameter is a separate object used by that call, even if it looks like a variable at the call site. Assigning to an ordinary parameter changes only that object. You can send a result back with return and let the caller decide where to store it.",
+      "detail": "An argument and its corresponding parameter can have the same name or different names. The function receives the evaluated value. When a prototype is visible, the argument is converted to the declared parameter type. Passing an address still copies a value. Both copies can reach the same object, as the pointer module shows. If arguments have side effects, avoid relying on a particular evaluation order.",
+      "diagram": [
+        "Initialize n with the current value of level.",
+        "Update n in the function and return the result.",
+        "The caller can store the result separately or assign it back to level."
+      ],
+      "exampleLines": [
+        "The call reads the current value of level.",
+        "bump changes the n object belonging to this call.",
+        "next receives the returned value, and level stays 3."
+      ],
+      "deepExampleLines": [
+        "add receives two parameters, each initialized from an argument value.",
+        "add computes and returns the result.",
+        "The caller assigns the result to level, updating the original variable."
+      ]
+    },
+    "fn-return": {
+      "title": "Return Values and void",
+      "summary": "return ends the current function call. When the declaration specifies a return value, use return with an expression to hand a result back to the caller. The caller can store it or use it in another expression. A function that prints or performs another action may have return type void. It can use a bare return; to exit early. When designing a function, decide how callers will learn the outcome.",
+      "detail": "A return expression is converted to the declared return type. Reaching the final brace of a void function also returns control. A non-void function should return a value on every path whose result the caller uses. Using the result when execution falls off the end is undefined behavior. In a hosted environment, main is an exception: reaching its end is equivalent to returning 0.",
+      "diagram": [
+        "clamp_low receives the input.",
+        "Return 0 early if the input is below the minimum.",
+        "The caller stores the result and prints it."
+      ],
+      "exampleLines": [
+        "When the condition is true, return 0 ends the call immediately.",
+        "Otherwise, return n supplies the original value.",
+        "main receives an int result."
+      ],
+      "deepExampleLines": [
+        "show returns void. The call is made for its printing side effect.",
+        "When n is 0, return; skips the print.",
+        "Otherwise, show prints and reaches the end of the function."
+      ]
+    },
+    "fn-local-global": {
+      "title": "Local and Global Variables",
+      "summary": "Names declared inside a function or block are commonly called local variables. They are visible only in their scope. Objects declared outside functions have file scope and are often called global variables. Local variables are useful for temporary work. File-scope objects can be shared by multiple functions, but shared mutable state makes code harder to read and test. Parameters and return values can make the dependencies explicit.",
+      "detail": "Ordinary objects at file scope have static storage duration. If they have no explicit initializer, they are initialized according to the rules for static storage, which give arithmetic types a zero value. At file scope, static also gives a name internal linkage, limiting it to the current translation unit. A block-scope declaration can hide an outer name by declaring the same name. Prefer a local variable if the state belongs to one computation.",
+      "diagram": [
+        "Initialize the file-scope object calls before program startup.",
+        "Use the local step for each call.",
+        "Both calls update the same calls object."
+      ],
+      "exampleLines": [
+        "calls is defined at file scope, so both calls share it.",
+        "step is declared inside count_call, with a fresh object on each call.",
+        "calls starts at 0 and reaches 2 after the two additions."
+      ],
+      "deepExampleLines": [
+        "The inner declaration introduces a new object.",
+        "Inside the block, value refers to that inner object.",
+        "After the block, value again refers to the outer object, whose value is still 2."
+      ]
+    },
+    "fn-lifetime": {
+      "title": "Scope and Storage Duration",
+      "summary": "Scope describes where you can use a name in source code. Storage duration determines how long an object lives while the program runs. An ordinary local variable usually has a new automatic object for each call. A local object declared static retains its value between calls, while its name stays visible only within the block. Track storage duration to understand why state persists and avoid accessing an object after its lifetime ends.",
+      "detail": "An ordinary non-VLA block-scope object has a lifetime from entry into its block until execution leaves that block. A local static object exists for the entire execution and is initialized before startup. Check scope separately to determine where you can refer to its name. Saving the address of an automatic object does not extend its lifetime.",
+      "diagram": [
+        "The automatic variable is initialized for the first call.",
+        "The static local object retains its value between calls.",
+        "Their local names are unavailable outside the function."
+      ],
+      "exampleLines": [
+        "next starts at 0 and has static storage duration.",
+        "++next increments it and yields the new value.",
+        "The separate statements establish the order of the calls."
+      ],
+      "deepExampleLines": [
+        "fresh is initialized to 0 on every call.",
+        "saved has block scope, and the two calls share the same object.",
+        "The increments affect separate objects, so the result does not depend on argument evaluation order."
+      ]
+    },
+    "fn-headers": {
+      "title": "Headers and #include",
+      "summary": "Headers usually hold declarations that multiple source files need, such as prototypes, shared types, and constants. The preprocessor handles #include and brings in the selected header. Put the interface in a header and ordinary function definitions in source files so callers share the same type information. A header can be included more than once, often indirectly. Use an include guard to skip its declarations on later inclusions.",
+      "detail": "Angle brackets commonly select standard library headers, and double quotes commonly select project headers. Actual search paths depend on the implementation and build options. An include guard uses #ifndef, #define, and #endif. The first inclusion defines a macro, and later inclusions skip the guarded region. Pick a unique guard macro name so two headers cannot accidentally exclude one another.",
+      "diagram": [
+        "The preprocessor encounters #include.",
+        "The first inclusion expands the header and defines its guard macro.",
+        "A later inclusion skips the guarded region."
+      ],
+      "exampleLines": [
+        "string.h provides the prototype for strlen.",
+        "strlen counts characters before the terminating null character and returns size_t.",
+        "%zu formats a size_t value."
+      ],
+      "deepExampleLines": [
+        "counter.h declares the interface. The usual place to define counter_next is counter.c.",
+        "On repeated inclusion, the ifndef condition is false, so preprocessing skips the guarded region.",
+        "Save the two parts of the snippet as separate files. Supply the implementation when linking."
+      ]
+    },
+    "fn-link": {
+      "title": "Multi-File Compilation and Linking",
+      "summary": "A project can put an interface, its implementation, and its callers in separate files. During a build, each .c file and its included headers form a translation unit that the compiler turns into an object file. The linker then combines the needed object files and libraries and finds the definitions referenced by calls. If you see an “undefined reference” error, first check that the object file containing the implementation is part of the link.",
+      "detail": "The compiler can use a prototype to compile a call even when another translation unit contains the definition. With a typical GCC toolchain, gcc -c main.c produces main.o. Run gcc main.o scale.o -o demo to link both files into an executable. The implementation file should also include the header for its own interface so the compiler can check that the prototype and definition agree.",
+      "diagram": [
+        "Compile main.c into main.o, which records a reference to scale.",
+        "Compile scale.c into scale.o, which provides the definition.",
+        "Link the two object files to create the executable demo."
+      ],
+      "exampleLines": [
+        "Save scale.h, scale.c, and main.c separately as the comments indicate. The combined snippet requires those separate files.",
+        "Run gcc -std=c11 -Wall -Wextra -Wpedantic -c main.c scale.c to generate two .o files.",
+        "Run gcc main.o scale.o -o demo to link them. Running ./demo should print 12."
+      ],
+      "deepExampleLines": [
+        "This single-file version puts the definition before the call for comparison with the three-file example.",
+        "static gives this helper internal linkage in the current translation unit.",
+        "If another .c file provides the implementation for this call, give the function external linkage and include its object file in the build."
+      ]
+    },
+    "fn-review": {
+      "title": "Function Review Exercise",
+      "summary": "Break a longer task into small functions with clear responsibilities. Readers can check what each function takes and how the calls fit together. The review uses a helper to decide whether a record qualifies and a separate operation to accumulate a result. main brings the inputs and outputs together. Clear return values reduce reliance on shared state and make boundary cases and empty results easier to test.",
+      "detail": "A predicate can return the 0 or 1 produced by a logical or comparison expression. The caller can use it in an if condition or add it to a count within range. Choose a name that describes what qualifies. Pass-by-value lets the same function process many inputs, and callers can explicitly save any aggregate result in their own objects.",
+      "diagram": [
+        "accepted evaluates one input.",
+        "main adds the 0 or 1 for each input.",
+        "Pass the resulting count to printf."
+      ],
+      "exampleLines": [
+        "accepted returns 1 for values of at least 5.",
+        "The calls share no mutable state, so their evaluation order does not affect the result.",
+        "main adds the results."
+      ],
+      "deepExampleLines": [
+        "bounded computes the capped value independently.",
+        "The caller passes two int arguments. The function works with their values.",
+        "+= explicitly adds the returned value to total."
+      ]
+    }
+  },
+  "questions": {
+    "q-fn-declaration-1": {
+      "prompt": "Which line declares a function and specifies its parameter type?",
+      "explanation": "A function prototype specifies the return type, function name, and parameter types, and ends with a semicolon.",
+      "options": {
+        "0": "int scale(int n);",
+        "1": "int scale = 3;",
+        "2": "scale(3);"
+      },
+      "feedback": {
+        "1": "This defines an int object.",
+        "2": "This calls a function that has already been declared."
+      }
+    },
+    "q-fn-declaration-2": {
+      "prompt": "Complete the prototype to match the definition below.",
+      "explanation": "The definition takes one int parameter and returns int. Use the same types in the prototype.",
+      "options": {
+        "0": "void cube(int value);",
+        "1": "int cube(int value);",
+        "2": "int cube(void);"
+      },
+      "feedback": {
+        "0": "The declared return type void conflicts with int in the definition.",
+        "2": "The void parameter list specifies that the function takes no arguments."
+      }
+    },
+    "q-fn-declaration-3": {
+      "prompt": "As standalone declarations in C11, int get(); and int get(void); both explicitly specify that the function takes no arguments.",
+      "explanation": "Only (void) explicitly specifies no parameters. An old-style declaration with empty parentheses leaves the number and types of parameters unspecified.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "0": "The two declarations give the compiler different information in C11."
+      }
+    },
+    "q-fn-parameters-1": {
+      "prompt": "You call set_to_zero(score). The function body only assigns 0 to its int parameter. What happens to score when the function returns?",
+      "explanation": "The assignment changes the separate parameter object belonging to the call.",
+      "options": {
+        "0": "It becomes 0",
+        "1": "It automatically takes on the return value",
+        "2": "It retains its original value"
+      },
+      "feedback": {
+        "0": "Pass-by-value gives the parameter the value of score. The original object is separate.",
+        "1": "The function does not automatically assign a result back to an argument variable."
+      }
+    },
+    "q-fn-parameters-2": {
+      "prompt": "What does the caller print when it executes this snippet?",
+      "explanation": "The function returns 4 from n / 2, while score keeps its original value.",
+      "options": {
+        "0": "8 4",
+        "1": "4 4",
+        "2": "8 8"
+      },
+      "feedback": {
+        "1": "Using score as an argument reads its value without changing the object.",
+        "2": "result receives the value returned by half."
+      }
+    },
+    "q-fn-parameters-3": {
+      "prompt": "The function step returns n + 1. Complete the call so that it writes the returned value back to n.",
+      "explanation": "The call uses the old value, and the assignment stores the returned value in n.",
+      "options": {
+        "0": "step(n);",
+        "1": "n = step(n);",
+        "2": "step(n + 1);"
+      },
+      "feedback": {
+        "0": "This expression statement discards the return value.",
+        "2": "This adds one before calling step and still discards the return value."
+      }
+    },
+    "q-fn-return-1": {
+      "prompt": "Which declaration shows that log_ready provides no return value?",
+      "explanation": "The void before the name is the return type. The void inside parentheses means the function takes no arguments.",
+      "options": {
+        "0": "void log_ready(void);",
+        "1": "int log_ready(void);",
+        "2": "void *log_ready(void);"
+      },
+      "feedback": {
+        "1": "This declaration specifies an int return value.",
+        "2": "void * is an object pointer type. The function returns a pointer value."
+      }
+    },
+    "q-fn-return-2": {
+      "prompt": "What output do these two calls produce?",
+      "explanation": "The first call, show(1), prints. The second, show(0), returns early.",
+      "options": {
+        "0": "1 and 0",
+        "1": "1",
+        "2": "No output"
+      },
+      "feedback": {
+        "0": "When n is 0, return; runs before printf.",
+        "2": "The condition in the first call is false, so execution reaches printf."
+      }
+    },
+    "q-fn-return-3": {
+      "prompt": "One branch in int parse(int n) can reach the end without a return statement. The caller uses the result. How should you fix the function?",
+      "explanation": "Each path that supplies a value to the caller should return a defined result, such as an agreed error code.",
+      "options": {
+        "0": "Assume that path automatically returns 0",
+        "1": "Write return;",
+        "2": "Use return with a defined value on that path"
+      },
+      "feedback": {
+        "0": "The rule for reaching the end of main applies specifically to main.",
+        "1": "A return statement in a non-void function requires an expression."
+      }
+    },
+    "q-fn-local-global-1": {
+      "prompt": "What is the initial value of the file-scope definition static int calls; with no explicit initializer?",
+      "explanation": "calls has static storage duration, so an arithmetic object of this kind is initialized to zero by default.",
+      "options": {
+        "0": "An indeterminate value",
+        "1": "1",
+        "2": "0"
+      },
+      "feedback": {
+        "0": "An automatic object without an initializer can have an indeterminate value.",
+        "1": "C11 specifies zero initialization for this int object."
+      }
+    },
+    "q-fn-local-global-2": {
+      "prompt": "The inner declaration uses the same name as the outer declaration. What does this code print?",
+      "explanation": "The inner value hides the outer name while the outer object retains its value.",
+      "options": {
+        "0": "7, then 2",
+        "1": "7, then 7",
+        "2": "2, then 2"
+      },
+      "feedback": {
+        "1": "The inner declaration introduces a new object and leaves the outer object untouched.",
+        "2": "Inside the block, value refers to the newly declared object."
+      }
+    },
+    "q-fn-local-global-3": {
+      "prompt": "How should you define a file-scope object so helper functions in the same translation unit can refer to it by name while other translation units cannot?",
+      "explanation": "At file scope, static gives state internal linkage. A same-named declaration in another translation unit cannot refer to this object.",
+      "options": {
+        "0": "Write int state; inside a helper function",
+        "1": "Write static int state; at file scope",
+        "2": "Write int state; at file scope"
+      },
+      "feedback": {
+        "0": "The name is visible only in that function block, so other helpers cannot use it.",
+        "2": "This definition gives state external linkage, so it does not express the intended restriction to this translation unit."
+      }
+    },
+    "q-fn-lifetime-1": {
+      "prompt": "Where is the name times visible after the block-scope declaration static int times;?",
+      "explanation": "static gives the object a lifetime spanning successive calls. The name retains block scope.",
+      "options": {
+        "0": "In every source file",
+        "1": "In the same block after its declaration",
+        "2": "Only during the first call"
+      },
+      "feedback": {
+        "0": "Static storage duration does not make a local name globally visible.",
+        "2": "Scope is determined by a name’s position in the source, regardless of the number of calls."
+      }
+    },
+    "q-fn-lifetime-2": {
+      "prompt": "What is printed when these two call statements execute in order?",
+      "explanation": "Each call to next starts with a fresh automatic object initialized to 0, so ++n yields 1 both times.",
+      "options": {
+        "0": "1, then 2",
+        "1": "0, then 0",
+        "2": "1, then 1"
+      },
+      "feedback": {
+        "0": "Accumulating across calls requires a shared object that persists. Here n is automatic.",
+        "1": "Prefix ++ yields the incremented value."
+      }
+    },
+    "q-fn-lifetime-3": {
+      "prompt": "Why can’t the caller use a returned address to access a local automatic object from the callee?",
+      "explanation": "The automatic object stops existing when execution leaves the function block. Copying its address does not extend its lifetime.",
+      "options": {
+        "0": "The original object’s lifetime has ended",
+        "1": "The local variable name cannot be written in the caller",
+        "2": "It only causes a problem if the stack happens to be overwritten"
+      },
+      "feedback": {
+        "1": "Name visibility is a matter of scope. Access through an address depends on the object’s lifetime.",
+        "2": "The C standard does not depend on stack storage or visible overwriting to determine whether the access is valid."
+      }
+    },
+    "q-fn-headers-1": {
+      "prompt": "Where should you usually put a function prototype shared by several .c files?",
+      "explanation": "Both the calling source file and the implementation can include the same header. This makes it possible to catch mismatches in interface types.",
+      "options": {
+        "0": "In a project header",
+        "1": "Copy it only into a local block in each function body",
+        "2": "In the generated executable"
+      },
+      "feedback": {
+        "1": "Multiple copies can diverge, and local declarations restrict their scope.",
+        "2": "The compiler needs the declaration in the source when it compiles a call."
+      }
+    },
+    "q-fn-headers-2": {
+      "prompt": "Complete the conventional header include guard.",
+      "explanation": "On the first inclusion, the macro is undefined and the guard lets the declarations through. Later inclusions skip the guarded block because the macro is defined.",
+      "options": {
+        "0": "ifdef",
+        "1": "ifndef",
+        "2": "include"
+      },
+      "feedback": {
+        "0": "ifdef enters the block only if the macro is already defined, the opposite of the needed condition.",
+        "2": "include finds and includes a file. It does not test whether the macro is defined."
+      }
+    },
+    "q-fn-headers-3": {
+      "prompt": "An include guard lets you define an ordinary function with external linkage in a header and include that header in several .c files.",
+      "explanation": "A guard only prevents repeated expansion within each translation unit. Several source files still get separate definitions. Put an ordinary function definition with external linkage in one source file.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "0": "Include guards do not remove duplicate function definitions across translation units at link time."
+      }
+    },
+    "q-fn-link-1": {
+      "prompt": "Which step combines multiple .o files into an executable and resolves references to external functions?",
+      "explanation": "The linker combines object files and resolves references using definitions supplied by those files or libraries.",
+      "options": {
+        "0": "#include",
+        "1": "Linking",
+        "2": "Saving the .c file in the editor"
+      },
+      "feedback": {
+        "0": "Header inclusion happens during preprocessing.",
+        "2": "Saving source code produces neither an object file nor an executable."
+      }
+    },
+    "q-fn-link-2": {
+      "prompt": "With a typical GCC toolchain, what does gcc -c main.c produce?",
+      "explanation": "-c stops after producing the object file, before linking.",
+      "options": {
+        "0": "A runnable demo",
+        "1": "main.h",
+        "2": "main.o"
+      },
+      "feedback": {
+        "0": "Linking is typically needed to produce an executable.",
+        "1": "A header is an input to the build."
+      }
+    },
+    "q-fn-link-3": {
+      "prompt": "main.o calls scale, and scale.o provides its external definition. gcc main.o -o demo reports an undefined reference. What should you do first?",
+      "explanation": "The prototype is enough to compile the call. To link it, include the object file that provides the definition.",
+      "options": {
+        "0": "Add scale.o to the link command",
+        "1": "Copy the same prototype into main.c again",
+        "2": "Remove the header inclusion from scale.c"
+      },
+      "feedback": {
+        "1": "Another declaration does not provide a definition of scale.",
+        "2": "Including the header lets the compiler check type consistency. Removing it will not add scale.o to the link."
+      }
+    },
+    "q-fn-review-1": {
+      "prompt": "A predicate needs to tell its caller whether a value meets a threshold. What is the most direct interface?",
+      "explanation": "Returning the test result lets the caller count it, display it, or use it in another comparison.",
+      "options": {
+        "0": "Always print the result and return void",
+        "1": "Return 0 or 1 and let the caller decide what to do with it",
+        "2": "Modify a parameter with the same name as the input"
+      },
+      "feedback": {
+        "0": "Printing the result does not supply a value the caller can use as a condition.",
+        "2": "Parameters receive values, so modifying a parameter does not write the result back to the caller."
+      }
+    },
+    "q-fn-review-2": {
+      "prompt": "Trace the two calls below. What does the code print?",
+      "explanation": "2 is below 4, so its call returns 0. 7 is at least 4, so its call returns 1. Their returned values add to 1.",
+      "options": {
+        "0": "9",
+        "1": "2",
+        "2": "1"
+      },
+      "feedback": {
+        "0": "The helper tests each value before the results are added.",
+        "1": "Only the second call returns 1."
+      }
+    },
+    "q-fn-review-3": {
+      "prompt": "Complete the helper so the main program can count the items that meet the threshold.",
+      "explanation": "The comparison returns 0 or 1, so the caller can add its result directly to the count.",
+      "options": {
+        "0": "return value >= limit;",
+        "1": "return value;",
+        "2": "limit = value;"
+      },
+      "feedback": {
+        "1": "Returning each raw input makes the sum a total of input values.",
+        "2": "This changes only the parameter and supplies no result to the caller."
+      }
+    }
+  }
+}

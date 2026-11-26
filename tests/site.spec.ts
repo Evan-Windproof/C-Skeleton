@@ -13,7 +13,7 @@ test('Pages 子路径加载资源，保留桌面、GitHub 和 favicon 入口', a
   })
   await page.goto('./')
   await expect(page.getByRole('heading', { name: 'C Skeleton', exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: /返回桌面/ })).toHaveAttribute('href', 'https://evan.v-1.top/')
+  await expect(page.getByRole('link', { name: /返回桌面/ })).toHaveAttribute('href', 'https://evanwindproof.top/')
   await expect(page.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', 'https://github.com/Evan-Windproof/C-Skeleton')
   const icon = page.locator('link[rel="icon"]')
   await expect(icon).toHaveAttribute('href', '/C-Skeleton/favicon.svg')
@@ -28,9 +28,9 @@ test('Pages 子路径加载资源，保留桌面、GitHub 和 favicon 入口', a
   expect(failures).toEqual([])
   expect(assets.length).toBeGreaterThanOrEqual(2)
   expect(assets.every(path => path.startsWith('/C-Skeleton/assets/'))).toBe(true)
-  await page.route('https://evan.v-1.top/', route => route.fulfill({ body: 'Evavind' }))
+  await page.route('https://evanwindproof.top/', route => route.fulfill({ body: 'Evavind' }))
   await page.getByRole('link', { name: /返回桌面/ }).click()
-  await expect(page).toHaveURL('https://evan.v-1.top/')
+  await expect(page).toHaveURL('https://evanwindproof.top/')
 })
 
 for (const module of modules) {

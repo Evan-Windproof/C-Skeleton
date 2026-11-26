@@ -1,0 +1,480 @@
+{
+  "module": {
+    "title": "C Fundamentals",
+    "description": "Start with main, then learn to recognize variables, branches, loops, and input and output."
+  },
+  "lessons": {
+    "c-main": {
+      "title": "C Program Structure and main",
+      "summary": "When reading a C file, start by finding main. In a hosted environment, such as an ordinary operating system, startup code calls main. Statements in its body generally run in source order. An #include at the top brings in library declarations. Braces mark the function body, and semicolons terminate most simple statements. Recognizing these parts helps you distinguish setup from execution and find where the program ends.",
+      "detail": "In hosted C, int main(void) is a standard definition for an entry point without command-line parameters. To work with command-line arguments, use int main(int argc, char *argv[]). argc is the number of arguments, and argv[argc] is a null pointer. Check that an index is less than argc before using the corresponding argument. Returning 0 from main indicates successful termination.",
+      "diagram": [
+        "Include stdio.h for the declaration of puts",
+        "The startup environment calls main",
+        "puts writes a line, then main returns 0"
+      ],
+      "exampleLines": [
+        "#include <stdio.h> makes the declaration of puts visible to the compiler before the call.",
+        "puts writes the string and appends a newline.",
+        "return 0 reports success to the host environment."
+      ],
+      "deepExampleLines": [
+        "This form of main takes command-line parameters. Run the example without extra arguments.",
+        "(void)argv makes it explicit that this example does not use the argument array.",
+        "Typical command-line environments count the name used to launch the program in argc, so argc > 1 checks for an extra argument."
+      ]
+    },
+    "c-variables": {
+      "title": "Variables and Basic Types",
+      "summary": "A variable is a name for an object in a program. A declaration specifies its type and name. The type tells C how to interpret the object's data, which values it can represent, and which operations apply. Use int for ordinary integers, double for approximate calculations involving fractional values, and char to store characters. An initial value makes state easier to follow and helps avoid reading an uninitialized local variable.",
+      "detail": "Initialization gives an object its starting value. An assignment can replace that value later. Integer ranges depend on the implementation. <limits.h> provides limits such as INT_MIN and INT_MAX. Whether plain char is signed or unsigned also depends on the implementation. Use unsigned char when you need a byte value as an unsigned number. Match each printf conversion specifier to its actual argument type.",
+      "diagram": [
+        "Declare int count and store 4",
+        "count += 2 writes the result back to the same object",
+        "Print the int and char with the appropriate formats"
+      ],
+      "exampleLines": [
+        "int count = 4 sets the initial value at the declaration.",
+        "count += 2 adds 2 to 4 and stores the result back in count.",
+        "%d prints an int in decimal, and %c prints a character."
+      ],
+      "deepExampleLines": [
+        "unit holds an approximate floating-point quantity, and quantity holds an integer count.",
+        "quantity is converted to double before the floating-point multiplication.",
+        "%.2f displays two digits after the decimal point. Formatting does not change total."
+      ]
+    },
+    "c-constants": {
+      "title": "Constants and Literals",
+      "summary": "A literal writes a value directly in the source, as in 12, 1.5, 'A', or quoted text. The spelling tells the compiler how to interpret it. Single quotes form a character constant, and double quotes form a string literal with a terminating null character. A descriptive name for a fixed value makes conditions and units easier to read. Use const to prevent modification through that name.",
+      "detail": "const int limit = 8 declares a const-qualified object. The object has a storage duration and an address. In C11, the value of a block-scope const object is not an integer constant expression, so you cannot use it directly as a case label. The enumeration constant in enum { LIMIT = 8 } can appear in an integer constant expression. Numeric suffixes also matter: 10u has type unsigned int.",
+      "diagram": [
+        "The literal 8 initializes limit",
+        "limit names the fixed threshold",
+        "A null character terminates the string"
+      ],
+      "exampleLines": [
+        "limit is an object, and you cannot assign it a new value through this name.",
+        "'A' is a character constant and can initialize a char.",
+        "Text in double quotes can serve as a printf format string."
+      ],
+      "deepExampleLines": [
+        "The enumeration constant ROWS can be used in an array declaration that requires an integer constant expression.",
+        "The array has exactly 3 elements, and its final index is 2.",
+        "Using ROWS in both places makes their relationship visible if you change the capacity."
+      ]
+    },
+    "c-operators": {
+      "title": "Arithmetic, Comparison, and Logical Operators",
+      "summary": "Arithmetic operators calculate values, comparison operators test order or equality, and logical operators combine conditions. Dividing two integers discards the fractional part. The % operator gives the remainder. Comparison and logical expressions produce an int with value 0 or 1. Read == as a comparison and = as an assignment, and use parentheses to make the intended grouping clear.",
+      "detail": "In C11, integer division truncates toward zero. The divisor must be nonzero and the quotient must be representable. For example, 7 / 2 gives 3, and 7 % 2 gives 1. With &&, the right operand is evaluated only when the left operand is nonzero. With ||, it is evaluated only when the left operand is zero. This lets you check a divisor before dividing. A scalar condition is false when it compares equal to zero and true otherwise.",
+      "diagram": [
+        "Perform integer division and compute the remainder",
+        "Comparisons produce 0 or 1",
+        "Logical AND determines whether to evaluate the right operand"
+      ],
+      "exampleLines": [
+        "/ gives the number of complete hours, and % gives the remaining minutes.",
+        "The two comparisons check whether the number of minutes lies in the specified range.",
+        "&& produces 1 when both operands are true."
+      ],
+      "deepExampleLines": [
+        "The left operand first checks whether count is nonzero.",
+        "The left operand is false here, so the division on the right is not evaluated.",
+        "Add a separate branch if different errors need different messages."
+      ]
+    },
+    "c-branching": {
+      "title": "if / else / switch",
+      "summary": "Branches let a program choose what to execute next. Use if for ranges or combinations of conditions. Use else to handle a condition that was false. switch dispatches on the value of an integer expression, which suits discrete values such as menu selections and status codes. Watch for break when reading a switch. After a case matches, execution continues until a statement exits the switch or control reaches its end.",
+      "detail": "Braces make each branch's boundaries clear. Without braces, else binds to the closest unmatched if. A switch uses distinct integer constant expressions for its case labels. When no case matches, execution starts at default if one is present. Make intentional fallthrough to the next case clear in the code.",
+      "diagram": [
+        "Evaluate score >= 60",
+        "Run exactly one of the two branches",
+        "Use break to leave the switch after handling the match"
+      ],
+      "exampleLines": [
+        "score >= 60 is true, so execution enters the if block.",
+        "The else block runs only if the condition is false.",
+        "Braces show which statements belong to each branch."
+      ],
+      "deepExampleLines": [
+        "command is 2, so control jumps to case 2.",
+        "break exits the switch before execution reaches default.",
+        "Execution starts at default only if none of the case labels match."
+      ]
+    },
+    "c-loops": {
+      "title": "for / while / do while",
+      "summary": "A loop repeats a group of statements. A for loop groups initialization, the continuation condition, and the update in one place. It is useful when visiting a fixed number of elements. A while loop tests its condition before entering, which suits work with an unknown number of repetitions. A do while loop runs its body before the first test. When reading a loop, find its stopping condition and check what moves the loop toward that condition.",
+      "detail": "In a for loop, continue skips to the update expression before testing the condition again. In a while loop, it goes straight to the condition. In a do while loop, it goes to the test at the end. break exits the innermost enclosing loop or switch. When visiting an array from index 0, i < count visits the intended indices. i <= count allows one extra iteration.",
+      "diagram": [
+        "Start i at 1",
+        "While i <= 3, add i to the total and increment i",
+        "Exit on the first false condition"
+      ],
+      "exampleLines": [
+        "After initializing i, check i <= 3 at the start of each iteration.",
+        "Run sum += i, then run ++i.",
+        "When i reaches 4, the condition becomes false and the loop ends."
+      ],
+      "deepExampleLines": [
+        "while tests its condition before entering the body, so the body runs zero times here.",
+        "do while tests after the body, so the body runs once.",
+        "The final semicolon in do while is required."
+      ]
+    },
+    "c-stdio": {
+      "title": "printf and Basic Input and Output",
+      "summary": "Programs commonly use standard input and standard output to exchange data with a terminal or pipe. printf formats values, such as a decimal int with %d. When reading input, check that the library function succeeded before using the result. scanf needs the destination variable's address and a matching conversion specifier. For a line of text, use fgets with the buffer's capacity to avoid writing past the array.",
+      "detail": "scanf returns the number of items successfully assigned, or EOF in certain input failure cases. In the example, %2d consumes at most two characters of the decimal field, so a converted value fits within the range C11 guarantees for int. This can leave unread characters and does not validate the whole input. To validate terminal input, read a full line, check for truncation, then use strtol to check where conversion stopped and whether the value is in range.",
+      "diagram": [
+        "The input stream supplies the text 42",
+        "scanf converts the text and stores the result in n",
+        "printf reads the integer from n and formats it"
+      ],
+      "exampleLines": [
+        "%2d reads a decimal field with a limited width. &n gives the destination address.",
+        "A return value of 1 confirms that one assignment succeeded.",
+        "Use %d to display the int that was read."
+      ],
+      "deepExampleLines": [
+        "fgets stores up to 15 input characters and appends a terminating null character.",
+        "strcspn finds the position of the newline or returns the current string length if there is no newline.",
+        "Store a null character at that position, then display the text with %s."
+      ]
+    },
+    "c-basics-review": {
+      "title": "C Fundamentals Review",
+      "summary": "To read a small program, find its entry point, note the variables' initial values, identify the conditions that control the calculation, and trace the output. When a loop processes a group of values, determine the range it visits and track the iteration variable separately from any accumulators. Writing a few rows of a trace table helps you move from recognizing the structure to writing your own program with input, processing, and output.",
+      "detail": "The example uses a loop to collect matching numbers, keeping the test and the accumulation together in one block. Initializing both the sum and the count to 0 gives a well-defined result when no values match. Before calculating an average, check that the count is nonzero. Convert at least one operand to a floating-point type before division if you need a fractional result.",
+      "diagram": [
+        "Initialize the sum and the hit count to 0",
+        "On each iteration, check whether i is even",
+        "Add matching values to sum and increment hits"
+      ],
+      "exampleLines": [
+        "i visits the values 1 through 5.",
+        "The if selects 2 and 4. Each is added to sum, and each increments hits.",
+        "Print the sum first, then the count."
+      ],
+      "deepExampleLines": [
+        "Check that the denominator is nonzero first.",
+        "(double)sum converts sum to double before the division.",
+        "If you evaluate sum / hits before converting, integer division has already discarded the fractional part."
+      ]
+    }
+  },
+  "questions": {
+    "q-c-main-1": {
+      "prompt": "In a hosted environment, which function begins execution of the program's own code?",
+      "explanation": "The host environment calls main after preparing the program to run.",
+      "options": {
+        "0": "stdio",
+        "1": "puts",
+        "2": "main"
+      },
+      "feedback": {
+        "0": "stdio.h is the name of a standard header.",
+        "1": "puts is a standard library function that the program calls explicitly."
+      }
+    },
+    "q-c-main-2": {
+      "prompt": "Assuming standard output is working, what do these two statements print, in order?",
+      "explanation": "The statements run in order, and each puts call appends a newline.",
+      "options": {
+        "0": "start followed by a newline, then ready followed by a newline",
+        "1": "ready followed by a newline, then start followed by a newline",
+        "2": "startready followed by a newline"
+      },
+      "feedback": {
+        "1": "The first puts call runs before the second.",
+        "2": "Each puts call writes its own newline."
+      }
+    },
+    "q-c-main-3": {
+      "prompt": "Complete the standard entry-point definition for a hosted program that takes no command-line parameters.",
+      "explanation": "The void parameter list specifies no parameters, and int is the standard return type for main.",
+      "options": {
+        "0": "void main(void)",
+        "1": "int main(void)",
+        "2": "int start(void)"
+      },
+      "feedback": {
+        "0": "The portable form of the entry point returns int.",
+        "2": "Standard C uses main as the hosted entry point."
+      }
+    },
+    "q-c-variables-1": {
+      "prompt": "Which basic type would you normally use for a measurement that can have a fractional part?",
+      "explanation": "double is a floating-point type that can represent approximate noninteger values.",
+      "options": {
+        "0": "double",
+        "1": "int",
+        "2": "char"
+      },
+      "feedback": {
+        "1": "int represents whole numbers.",
+        "2": "char is an integer type commonly used for single characters."
+      }
+    },
+    "q-c-variables-2": {
+      "prompt": "What does the code print?",
+      "explanation": "The assignment stores 7 in count, and %c prints the character held in label.",
+      "options": {
+        "0": "3 A",
+        "1": "7 A",
+        "2": "7 65"
+      },
+      "feedback": {
+        "0": "3 was the initial value, and the assignment replaces it.",
+        "2": "%c prints a character. C11 also does not require a particular numeric encoding for 'A'."
+      }
+    },
+    "q-c-variables-3": {
+      "prompt": "After declaring int total; inside a function, you can immediately read the local variable before assigning it a value.",
+      "explanation": "An uninitialized variable of automatic storage duration has an indeterminate value. You cannot use it as an initialized integer.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "0": "An ordinary automatic local variable receives no implicit zero initialization. Objects of static storage duration do."
+      }
+    },
+    "q-c-constants-1": {
+      "prompt": "Which spelling is a string literal?",
+      "explanation": "Double quotes form a character array containing A followed by a terminating null character.",
+      "options": {
+        "0": "\"A\"",
+        "1": "'A'",
+        "2": "A"
+      },
+      "feedback": {
+        "1": "Single quotes form a character constant of type int in C.",
+        "2": "A bare name is an identifier and needs a corresponding declaration."
+      }
+    },
+    "q-c-constants-2": {
+      "prompt": "Choose the declaration that requires a compiler diagnostic if you later assign a new value to limit.",
+      "explanation": "A const-qualified object cannot be the modifiable lvalue required on the left side of an assignment.",
+      "options": {
+        "0": "int limit = 5;",
+        "1": "const int limit = 5;",
+        "2": "static int limit = 5;"
+      },
+      "feedback": {
+        "0": "You can assign a new value to an ordinary int object.",
+        "2": "static affects storage duration here and still allows assignment."
+      }
+    },
+    "q-c-constants-3": {
+      "prompt": "In C11, which name can you use directly as the integer constant expression in a case label?",
+      "explanation": "An enumeration constant is an integer constant expression and can be used in a case label.",
+      "options": {
+        "0": "limit from const int limit = 8;",
+        "1": "limit from int limit = 8;",
+        "2": "LIMIT from enum { LIMIT = 8 };"
+      },
+      "feedback": {
+        "0": "limit names a const object. A case label requires an integer constant expression.",
+        "1": "The current value of an int object is not the compile-time constant a case label requires."
+      }
+    },
+    "q-c-operators-1": {
+      "prompt": "What does this code print using integer arithmetic?",
+      "explanation": "The integer quotient of 9 divided by 4 is 2, and the remainder is 1.",
+      "options": {
+        "0": "2.25 1",
+        "1": "2 0",
+        "2": "2 1"
+      },
+      "feedback": {
+        "0": "Both operands are integers, so / produces an integer result.",
+        "1": "9 equals 4 × 2 plus 1."
+      }
+    },
+    "q-c-operators-2": {
+      "prompt": "Complete the condition that checks whether age equals 18.",
+      "explanation": "== compares the two values and produces 0 or 1.",
+      "options": {
+        "0": "age == 18",
+        "1": "age = 18",
+        "2": "age != 18"
+      },
+      "feedback": {
+        "1": "= changes age and yields the assigned value.",
+        "2": "!= tests for inequality."
+      }
+    },
+    "q-c-operators-3": {
+      "prompt": "Which condition checks divisor before attempting division, so it is safe even when divisor is 0?",
+      "explanation": "&& skips the right operand when the left operand is false, so division does not run when divisor is 0.",
+      "options": {
+        "0": "12 / divisor > 2 && divisor != 0",
+        "1": "divisor != 0 && 12 / divisor > 2",
+        "2": "divisor != 0 & 12 / divisor > 2"
+      },
+      "feedback": {
+        "0": "The division is on the left and is evaluated before the check.",
+        "2": "Bitwise AND (&) does not short-circuit."
+      }
+    },
+    "q-c-branching-1": {
+      "prompt": "What construct would you normally use to check whether a temperature lies between 18 and 26?",
+      "explanation": "if can test a condition made up of more than one comparison.",
+      "options": {
+        "0": "A single switch case covering 18 through 26",
+        "1": "A range determined by the placement of default",
+        "2": "An if statement with a range condition"
+      },
+      "feedback": {
+        "0": "In C11, a case label specifies one integer constant expression.",
+        "1": "default handles unmatched values and cannot specify a range."
+      }
+    },
+    "q-c-branching-2": {
+      "prompt": "Complete case 1 so that it prints only the line \"one\" when it matches.",
+      "explanation": "break exits the switch, so execution does not fall through to the next case.",
+      "options": {
+        "0": "break;",
+        "1": ";",
+        "2": "case 2:"
+      },
+      "feedback": {
+        "1": "An empty statement leaves control flow unchanged.",
+        "2": "A duplicate case value is invalid and would not exit the switch."
+      }
+    },
+    "q-c-branching-3": {
+      "prompt": "This code has no break. In what order are the lines printed?",
+      "explanation": "After matching case 1, execution falls through. The next label does not test the value again.",
+      "options": {
+        "0": "Only first",
+        "1": "first, then second",
+        "2": "Only second"
+      },
+      "feedback": {
+        "0": "A case label does not automatically end the preceding branch.",
+        "2": "n is 1, so execution starts at case 1."
+      }
+    },
+    "q-c-loops-1": {
+      "prompt": "Which loop executes its body at least once when control enters the statement normally?",
+      "explanation": "do while tests its condition after the body, so the body runs once even if the first test is false.",
+      "options": {
+        "0": "do while",
+        "1": "while",
+        "2": "Any for loop with ++"
+      },
+      "feedback": {
+        "1": "while checks the condition before entering the body, which may never run.",
+        "2": "The update expression cannot make a for loop run if its first condition is false."
+      }
+    },
+    "q-c-loops-2": {
+      "prompt": "What value does this loop print?",
+      "explanation": "i takes the values 0, 1, and 2. Each iteration increments hits.",
+      "options": {
+        "0": "2",
+        "1": "3",
+        "2": "4"
+      },
+      "feedback": {
+        "0": "The highest index is 2, but the values 0 through 2 account for three iterations.",
+        "2": "When i is 3, the condition is false and the body does not run."
+      }
+    },
+    "q-c-loops-3": {
+      "prompt": "What happens next after a continue in the body of for (int i = 0; i < 4; ++i)?",
+      "explanation": "In a for loop, continue skips the rest of the body and proceeds to the update expression.",
+      "options": {
+        "0": "Test i < 4 immediately without updating i",
+        "1": "Exit the entire for loop",
+        "2": "Run ++i, then test i < 4"
+      },
+      "feedback": {
+        "0": "That describes the direct return to the condition in a while loop. The for loop runs its update first.",
+        "1": "Use break to exit the loop here."
+      }
+    },
+    "q-c-stdio-1": {
+      "prompt": "Complete the printf format to print the int n in decimal followed by a newline.",
+      "explanation": "%d accepts an int, and \\n is the newline escape sequence.",
+      "options": {
+        "0": "\"%s\\n\"",
+        "1": "\"%f\\n\"",
+        "2": "\"%d\\n\""
+      },
+      "feedback": {
+        "0": "%s requires a pointer to a character sequence, but n is an int.",
+        "1": "%f requires a double. The int argument is not automatically converted to double here."
+      }
+    },
+    "q-c-stdio-2": {
+      "prompt": "Why check the return value of scanf(\"%2d\", &n)?",
+      "explanation": "A return value of 1 means the one conversion successfully assigned a value. If it fails, you cannot assume n received a new value.",
+      "options": {
+        "0": "To confirm that scanf stored a value in n",
+        "1": "To obtain the value of n",
+        "2": "To obtain the memory address of n"
+      },
+      "feedback": {
+        "1": "The converted value is stored in n. The return value counts successful assignments.",
+        "2": "The caller passes the address as &n."
+      }
+    },
+    "q-c-stdio-3": {
+      "prompt": "Given char line[8], what does a successful call to fgets(line, sizeof line, stdin) guarantee?",
+      "explanation": "On success, fgets stores at most the capacity minus one input character and adds a terminating null character.",
+      "options": {
+        "0": "A complete line was read",
+        "1": "A terminating null character follows the stored input",
+        "2": "The newline was removed"
+      },
+      "feedback": {
+        "0": "A long line may only be partly read. The remaining characters stay in the input stream.",
+        "2": "fgets keeps a newline in the array if it reads one."
+      }
+    },
+    "q-c-basics-review-1": {
+      "prompt": "Trace the accumulated value. What does the code print at the end?",
+      "explanation": "The even-number test succeeds only when i is 2 or 4. Their sum is 6.",
+      "options": {
+        "0": "10",
+        "1": "6",
+        "2": "4"
+      },
+      "feedback": {
+        "0": "10 is the sum of all values from 1 through 4. The condition selects only the even ones.",
+        "2": "4 is the last even number, but the loop adds all matching values."
+      }
+    },
+    "q-c-basics-review-2": {
+      "prompt": "sum and hits are both int, and hits is nonzero. Complete the expression so the average can retain a fractional part.",
+      "explanation": "One operand is converted to double before division, which causes the other operand to be converted for the floating-point division as well.",
+      "options": {
+        "0": "(double)(sum / hits)",
+        "1": "sum / hits",
+        "2": "(double)sum / hits"
+      },
+      "feedback": {
+        "0": "The division inside the parentheses is integer division. Its fractional part is already gone by the time the cast runs.",
+        "1": "Conversion to double happens at assignment, after the integer division."
+      }
+    },
+    "q-c-basics-review-3": {
+      "prompt": "How should the program handle the average if no values match the filter?",
+      "explanation": "Check the number of matches before dividing, and skip the calculation when it is zero.",
+      "options": {
+        "0": "Guard the average calculation with if (hits != 0)",
+        "1": "Initialize hits to 1",
+        "2": "Calculate the average first and hide the result when hits is 0"
+      },
+      "feedback": {
+        "1": "Adding a fictitious match changes the average.",
+        "2": "The division has already happened. A later condition cannot prevent division by zero."
+      }
+    }
+  }
+}

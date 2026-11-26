@@ -1,0 +1,598 @@
+{
+  "module": {
+    "title": "Low-level C",
+    "description": "Explore bit patterns, object layout, integer conversions, and memory safety."
+  },
+  "lessons": {
+    "low-number-bases": {
+      "title": "Binary and hexadecimal",
+      "summary": "Binary uses zeros and ones to represent individual bits, making it useful for flags and masks. Each hexadecimal digit corresponds to four binary bits, so hex is a compact way to write the same value. You will often see it in protocol fields and register diagrams. In C11, hexadecimal integer literals start with 0x. The notation helps you see which bits the code handles and tells you the base in which a literal is written.",
+      "detail": "The hex digits A through F stand for ten through fifteen. For example, 0x2A equals 2 × 16 + 10. A leading 0 indicates octal, so 010 equals decimal 8. C11 has no standard 0b prefix, although some compilers accept it as an extension. A C byte has at least eight bits, with its exact width given by CHAR_BIT. One hexadecimal digit always represents four bits.",
+      "diagram": [
+        "The hex digit 2 represents the upper four bits",
+        "A represents decimal 10 in the lower four bits",
+        "Print the same unsigned value in two formats"
+      ],
+      "exampleLines": [
+        "0x marks a hexadecimal integer literal, and the u suffix requests an unsigned integer type.",
+        "%u prints decimal, while %X prints uppercase hexadecimal.",
+        "Both formats read the same value."
+      ],
+      "deepExampleLines": [
+        "Both high and low fit in four bits.",
+        "Shift the high group into place, then combine it with the low group using bitwise OR.",
+        "The combined value is 3 × 16 + 12, or 0x3C."
+      ]
+    },
+    "low-bitmasks": {
+      "title": "Bitwise operations and masks",
+      "summary": "A bit mask is an unsigned value that selects one or more bits. Bitwise AND keeps only bits set in both operands and is useful for checking status flags. Bitwise OR sets bits, and bitwise XOR toggles the selected bits. A shift can move a flag to a particular position. Use unsigned types for flags and protocol fields, and keep the shift count below the width of the operand after integer promotion.",
+      "detail": "Bitwise AND (&) compares bits independently, while logical AND (&&) tests whether two expressions are true. Use flags &= ~mask to clear the selected bits while leaving the others alone. Shift operands undergo integer promotion. The count must be nonnegative and less than the width of the promoted left operand. Left-shifting a negative signed value is undefined. Right-shifting a negative signed value is implementation-defined.",
+      "diagram": [
+        "Shift 1u left two positions to make a mask",
+        "Set the target bit with bitwise OR",
+        "Check the bit with bitwise AND"
+      ],
+      "exampleLines": [
+        "Shift unsigned 1 to build a mask with just one selected bit.",
+        "Bitwise OR sets the selected bit and preserves bits that were already set.",
+        "Test whether the result of bitwise AND is nonzero."
+      ],
+      "deepExampleLines": [
+        "Only bit 2 of update is set, counting from bit 0 at the least significant end.",
+        "~update clears bit 2 and sets every other bit. Applying AND with it clears the selected bit.",
+        "Clearing the bit worth 4 in 0xF leaves 0xB."
+      ]
+    },
+    "low-sizeof": {
+      "title": "sizeof and object size",
+      "summary": "sizeof reports how many C bytes an object or type occupies. It is useful when finding an array's capacity or supplying a length to a memory operation. For an array object, the result includes every element. For a pointer, it describes the pointer object itself and gives no information about the size of the pointed-to data. The result has unsigned type size_t, which can be printed with %zu and used consistently with other lengths.",
+      "detail": "The standard guarantees that sizeof(char) is 1. Check CHAR_BIT to find out how many bits are in that byte. sizeof(int) and sizeof(int *) depend on the implementation. For a plain int, sizeof(n++) depends on the operand's type and does not increment n. An operand with variable-length array type can require evaluation.",
+      "diagram": [
+        "sizeof values gives the size of the entire array in C bytes",
+        "sizeof values[0] gives the size of one element",
+        "Divide the two to find the number of elements"
+      ],
+      "exampleLines": [
+        "Both sizeof results have type size_t.",
+        "The total array size divided by the size of one element gives 4.",
+        "sizeof(char) is always 1 C byte."
+      ],
+      "deepExampleLines": [
+        "n++ has type int.",
+        "The operand is not a variable-length array, so sizeof does not evaluate the increment.",
+        "You can compare bytes with sizeof(int) without assuming a width for int."
+      ]
+    },
+    "low-alignment": {
+      "title": "Memory alignment and structure padding",
+      "summary": "Some types require their objects to start at aligned addresses. A structure lays out fields according to their alignment requirements, adding padding between members or at the end when needed. When reading binary data across component boundaries, adding up member sizes alone cannot tell you the layout. Casting an arbitrary byte address to a member pointer and accessing it can also be invalid. Use the standard layout queries or define an explicit binary format.",
+      "detail": "_Alignof(T) gives a type's alignment requirement, and offsetof(struct S, member) gives the byte offset of a non-bit-field member. C11 guarantees declaration order and no padding before the first structure member. Between-member and trailing padding depend on the implementation. When reconstructing an object from bytes, check the object's type, the validity of its representation, and the source encoding as well as alignment.",
+      "diagram": [
+        "The first member begins at the start of the object",
+        "Later members are placed according to their types' alignment requirements",
+        "Trailing padding can help align consecutive structures in an array"
+      ],
+      "exampleLines": [
+        "value comes after the preceding char member. Its exact offset depends on the implementation.",
+        "The structure extends at least to the end of value and may contain trailing padding.",
+        "These comparisons check only relationships that the standard guarantees."
+      ],
+      "deepExampleLines": [
+        "bytes stores the full object representation of a valid int from this run.",
+        "The second memcpy copies the bytes unchanged into a properly aligned int object.",
+        "The code neither casts an unaligned address to int * nor assumes a particular file or protocol representation."
+      ]
+    },
+    "low-widths": {
+      "title": "Integer widths and stdint.h",
+      "summary": "An integer type's name can suggest its purpose or minimum range without specifying its bit width. C11's stdint.h defines exact-width and minimum-width types for uses such as bounded counters and external data. Choose uint_least16_t if you need an unsigned integer with at least sixteen bits. If a protocol requires exactly sixteen bits, check that the implementation supplies the appropriate type and define the encoding explicitly.",
+      "detail": "uint16_t is available when the implementation supports an exact sixteen-bit unsigned type without padding. uint_least16_t has at least sixteen value bits and uses the smallest available storage size that meets that requirement. The format macros in <inttypes.h> match printf to the chosen type. External byte order and alignment still need their own rules. Choosing an integer width does not choose a byte order.",
+      "diagram": [
+        "Choose the minimum range you need",
+        "Declare the integer using stdint.h",
+        "Print it with the matching inttypes.h macro"
+      ],
+      "exampleLines": [
+        "uint_least16_t provides at least sixteen value bits.",
+        "UINT16_C forms an integer constant expression for the corresponding minimum-width type, after integer promotion.",
+        "PRIuLEAST16 lets the implementation supply the right decimal format."
+      ],
+      "deepExampleLines": [
+        "When uint32_t is provided, the corresponding UINT32_MAX macro is defined.",
+        "If an exact object width is unnecessary, fall back to a type with at least thirty-two value bits.",
+        "Each branch prints the same value using a format macro that matches its type."
+      ]
+    },
+    "low-signedness": {
+      "title": "Signed and unsigned integers",
+      "summary": "Signed integers can represent negative numbers, while unsigned types are useful for nonnegative ranges and bit patterns. When an operation's result has unsigned type, the value wraps modulo the type's range. If signed arithmetic produces an unrepresentable result, the behavior is undefined. Mixing integer types can cause conversions to a common type before the operation. In comparisons, length calculations, and backward loops, check whether a negative number or wrapped value is being read as a large positive number.",
+      "detail": "When comparing int and unsigned int, the types have the same rank and int converts to unsigned int. For example, -1 becomes UINT_MAX. With other integer types, the rules depend on their rank and representable range. If you expect negative inputs, check the sign before converting or comparing them so the boundary behavior is explicit.",
+      "diagram": [
+        "An unsigned value reaches UINT_MAX",
+        "Incrementing wraps it to 0",
+        "A mixed comparison converts a negative operand before comparing"
+      ],
+      "exampleLines": [
+        "<limits.h> provides UINT_MAX for the current implementation.",
+        "Incrementing unsigned past its upper bound wraps to 0.",
+        "This does not assume any particular width for unsigned."
+      ],
+      "deepExampleLines": [
+        "Check that n is nonnegative before comparing it with the length.",
+        "The right-hand conversion runs only when the sign check passes.",
+        "Here n is negative, so control goes straight to the failure branch."
+      ]
+    },
+    "low-pointer-conversion": {
+      "title": "Pointer conversions and uintptr_t",
+      "summary": "C specifies conversions for passing object addresses between interfaces and inspecting an object's byte representation. When the implementation provides uintptr_t, a valid void pointer can convert to that integer type and convert back to a pointer that compares equal to the original. This integer representation cannot tell you the physical address or make an arbitrary integer into an accessible object. Dereferencing still depends on type, alignment, bounds, and lifetime.",
+      "detail": "Pointer-to-integer mappings are generally implementation-defined. If the integer type cannot represent the pointer, the behavior is undefined. The optional uintptr_t type supports a round trip from a valid void * without changing the integer. Arithmetic on that integer comes with no guarantee of a valid resulting pointer. C11 lets character types inspect object representations, for example one byte at a time through const unsigned char *. Avoid assuming a particular byte order in the output.",
+      "diagram": [
+        "Convert a valid object pointer to void *",
+        "Save the integer representation in uintptr_t when available",
+        "Compare the restored pointer with the original pointer to the live object"
+      ],
+      "exampleLines": [
+        "UINTPTR_MAX is available only when uintptr_t is provided.",
+        "When supported, convert from a valid void * to uintptr_t and back.",
+        "Otherwise, keep the pointer form. Both branches only check that the result compares equal to the original pointer."
+      ],
+      "deepExampleLines": [
+        "The first structure member, tag, is an unsigned char. There is no padding before it.",
+        "After conversion, bytes points to the first byte of the object representation.",
+        "This comparison assumes neither the width nor the byte order of the other integer member."
+      ]
+    },
+    "low-undefined": {
+      "title": "Undefined behavior",
+      "summary": "If a program violates a precondition that leads to undefined behavior, the C standard imposes no requirements on the result. Common examples are signed overflow, out-of-bounds reads or writes, null pointer dereferences, and integer division by zero. One observed result is no guarantee of another. Satisfy the preconditions before the operation or access, and use warnings, tests, and runtime checks to find mistakes.",
+      "detail": "Distinguish implementation-defined behavior from unspecified behavior. The signedness of plain char is an implementation-defined choice that the implementation must document. The order of evaluation of ordinary function arguments is generally unspecified, so code should avoid depending on a specific order. Undefined behavior has no list of permissible outcomes. A compiler may optimize on the assumption that such an operation does not occur in a defined execution.",
+      "diagram": [
+        "Check that the divisor is valid",
+        "Evaluate the division only if the check passes",
+        "Print a message if the check fails"
+      ],
+      "exampleLines": [
+        "Check the condition before deciding whether to evaluate the division.",
+        "The dividend is 12, so this example only needs to guard against a zero divisor.",
+        "The code illustrates the well-defined path after the check."
+      ],
+      "deepExampleLines": [
+        "Use a comparison to ensure the increment would be representable.",
+        "Skip the increment at the upper limit.",
+        "The program inspects the guarded result without executing an overflowing operation."
+      ]
+    },
+    "low-memory-safety": {
+      "title": "Memory safety and object lifetime",
+      "summary": "Memory safety depends on both where and when you access an object. Stay within its bounds and access it only during its lifetime. Pass the capacity with an array parameter, check space before writing, and make sure each element has been initialized before you read it. For dynamic storage, verify that the size calculation fits and define who must free the allocation so the address is neither lost nor used after free.",
+      "detail": "Use size_t for indices, lengths, and capacities. Before calculating the byte size for count elements, check whether count exceeds SIZE_MAX / element_size. This avoids evaluating a product that might overflow. Once the storage is released, stop using every borrowed pointer to it. Assigning NULL to the owning pointer helps prevent accidental double frees through that pointer, but it does not make old aliases safe.",
+      "diagram": [
+        "Derive capacity from the actual array",
+        "Write only while used < capacity",
+        "Update the count of used elements after the write"
+      ],
+      "exampleLines": [
+        "capacity comes from the entire array, while used tracks how many elements have been used.",
+        "Check the strict upper bound before using used as an index.",
+        "Increment used only after the write."
+      ],
+      "deepExampleLines": [
+        "sizeof gives the size of one int without evaluating *data.",
+        "Rule out a zero element count and multiplication overflow before calling the allocator.",
+        "On success, write and read the last element, then free the allocation."
+      ]
+    },
+    "low-volatile": {
+      "title": "What volatile does and where it falls short",
+      "summary": "volatile qualifies an object that may change for reasons the implementation cannot see, or whose accesses themselves have an external effect. The implementation's rules govern which accesses must be preserved. Systems code uses it in certain device access conventions and signal-handling scenarios. It provides neither atomicity nor a guarantee that writes are visible to another thread. Use suitable atomic operations or locks for thread synchronization.",
+      "detail": "C11 requires accesses to volatile objects to follow the abstract machine's rules. What counts as an access is implementation-defined. For MMIO, the implementation and device documentation must also specify access widths and ordering. Conflicting nonatomic accesses to a shared volatile variable can still constitute a data race. volatile sig_atomic_t in a signal handler is a separate, narrowly defined use.",
+      "diagram": [
+        "Read the volatile object",
+        "Store the result in an ordinary variable",
+        "Use a synchronization mechanism for shared thread state"
+      ],
+      "exampleLines": [
+        "status is an ordinary user-space object with no device attached.",
+        "Read the volatile object and store the observed value in an ordinary variable.",
+        "Later uses of snapshot do not reread status."
+      ],
+      "deepExampleLines": [
+        "The handler only assigns a value to a volatile sig_atomic_t flag.",
+        "raise returns after the handler returns. The code raises the signal once.",
+        "This signal-handling pattern does not synchronize general data access between threads."
+      ]
+    }
+  },
+  "questions": {
+    "q-low-number-bases-1": {
+      "prompt": "What is the decimal value of 0x1F?",
+      "explanation": "The leading 1 contributes 16 and F contributes 15, for a total of 31.",
+      "options": {
+        "0": "15",
+        "1": "25",
+        "2": "31"
+      },
+      "feedback": {
+        "0": "This counts only the low digit F.",
+        "1": "The high digit has a place value of 16, and F has a value of 15."
+      }
+    },
+    "q-low-number-bases-2": {
+      "prompt": "How does the code print value?",
+      "explanation": "0x10 equals decimal 16. %X prints the same value in hexadecimal.",
+      "options": {
+        "0": "16 10",
+        "1": "10 10",
+        "2": "16 16"
+      },
+      "feedback": {
+        "1": "Writing the literal in hexadecimal does not change the decimal format used by %u.",
+        "2": "%X formats the value in hexadecimal."
+      }
+    },
+    "q-low-number-bases-3": {
+      "prompt": "In a project that uses standard C11 with extensions disabled, how do you write the value ten as a hexadecimal literal?",
+      "explanation": "0x is the standard hexadecimal prefix, and A represents ten.",
+      "options": {
+        "0": "0b1010u",
+        "1": "0xAu",
+        "2": "010u"
+      },
+      "feedback": {
+        "0": "0b is not a standard prefix in C11.",
+        "2": "A leading 0 denotes octal, so 010 represents decimal 8."
+      }
+    },
+    "q-low-bitmasks-1": {
+      "prompt": "Both flags and mask are unsigned. Complete the statement so it sets every bit selected by mask.",
+      "explanation": "Bitwise OR makes every selected bit 1 and preserves the other bits.",
+      "options": {
+        "0": "flags &= mask;",
+        "1": "flags |= mask;",
+        "2": "flags ^= mask;"
+      },
+      "feedback": {
+        "0": "AND clears bits outside the mask.",
+        "2": "XOR toggles the selected bits, so any selected bits already set would be cleared."
+      }
+    },
+    "q-low-bitmasks-2": {
+      "prompt": "What does this code print?",
+      "explanation": "Bit 2 is the only bit set in both 6 and 4, so their bitwise AND is 4.",
+      "options": {
+        "0": "1",
+        "1": "6",
+        "2": "4"
+      },
+      "feedback": {
+        "0": "Logical AND produces 1 when both operands are nonzero.",
+        "1": "6 also contains a bit outside the mask."
+      }
+    },
+    "q-low-bitmasks-3": {
+      "prompt": "Given an unsigned flags value, how do you check whether all bits selected by mask are set?",
+      "explanation": "Bitwise AND isolates the selected bits. Compare that result against the entire mask.",
+      "options": {
+        "0": "(flags & mask) == mask",
+        "1": "(flags & mask) != 0u",
+        "2": "flags == mask"
+      },
+      "feedback": {
+        "1": "This checks whether at least one selected bit is set.",
+        "2": "This also requires every bit outside the mask to be clear."
+      }
+    },
+    "q-low-sizeof-1": {
+      "prompt": "What does C11 guarantee about sizeof(char)?",
+      "explanation": "A char occupies one C byte. CHAR_BIT gives the number of bits in that byte.",
+      "options": {
+        "0": "Always 8 C bytes",
+        "1": "Equal to sizeof(int)",
+        "2": "Always 1 C byte"
+      },
+      "feedback": {
+        "0": "This confuses a possible bit count with a byte count.",
+        "1": "The standard does not require char and int to have the same size."
+      }
+    },
+    "q-low-sizeof-2": {
+      "prompt": "bytes has type size_t. Complete the standard format string to print it in decimal.",
+      "explanation": "The z length modifier matches size_t, and u selects unsigned decimal output.",
+      "options": {
+        "0": "\"%zu\\n\"",
+        "1": "\"%d\\n\"",
+        "2": "\"%p\\n\""
+      },
+      "feedback": {
+        "1": "%d expects an int argument and does not portably match size_t.",
+        "2": "%p is for printing void * values."
+      }
+    },
+    "q-low-sizeof-3": {
+      "prompt": "What value of x does this code print?",
+      "explanation": "sizeof does not evaluate its plain int operand, so x is unchanged.",
+      "options": {
+        "0": "6",
+        "1": "5",
+        "2": "It depends on the width of int"
+      },
+      "feedback": {
+        "0": "The increment expression is never executed.",
+        "2": "The width affects the value returned by sizeof, while the operand type determines whether evaluation is required."
+      }
+    },
+    "q-low-alignment-1": {
+      "prompt": "How do you query the alignment requirement of int?",
+      "explanation": "The C11 operator _Alignof gives a type's alignment requirement in C bytes.",
+      "options": {
+        "0": "sizeof(int)",
+        "1": "strlen((char *)&value)",
+        "2": "_Alignof(int)"
+      },
+      "feedback": {
+        "0": "sizeof gives an object's storage size, which need not equal its alignment requirement.",
+        "1": "A string function cannot query object alignment."
+      }
+    },
+    "q-low-alignment-2": {
+      "prompt": "Why are the raw bytes of a structure a poor choice for a fixed network format?",
+      "explanation": "Define each field's byte position and external encoding in the protocol, then follow those rules explicitly when reading and writing data.",
+      "options": {
+        "0": "Padding, integer widths, and byte order can vary across implementations or platforms",
+        "1": "Declaration order fixes the entire layout",
+        "2": "Declaring the object const removes padding"
+      },
+      "feedback": {
+        "1": "A fixed member order does not guarantee fixed offsets or representations.",
+        "2": "const qualifies how an object can be accessed and does not fix structure layout."
+      }
+    },
+    "q-low-alignment-3": {
+      "prompt": "Assume an ABI where char has size and alignment 1 and int has size and alignment 4. The structure uses its strictest member alignment and only the necessary padding. What is sizeof for the type below?",
+      "explanation": "tag is at offset 0, value starts at offset 4 and occupies bytes 4 through 7, and flag is at offset 8. The total size is padded to a multiple of 4.",
+      "options": {
+        "0": "6",
+        "1": "12",
+        "2": "9"
+      },
+      "feedback": {
+        "0": "This adds only the member sizes and omits alignment padding.",
+        "2": "This reaches the end of the last member but omits trailing padding needed for structure alignment."
+      }
+    },
+    "q-low-widths-1": {
+      "prompt": "Which type should you choose for an unsigned integer with at least 16 bits when exact-width types might be unavailable?",
+      "explanation": "C11 provides uint_least16_t, which has at least 16 value bits.",
+      "options": {
+        "0": "int8_t",
+        "1": "uint16_t, assuming every implementation supports it",
+        "2": "uint_least16_t"
+      },
+      "feedback": {
+        "0": "This fixed 8-bit signed type cannot represent the required unsigned range.",
+        "1": "Exact-width types depend on the implementation having a matching type."
+      }
+    },
+    "q-low-widths-2": {
+      "prompt": "Does the name int guarantee that sizeof(int) is 4?",
+      "explanation": "C11 requires a minimum range for int. Its storage size is implementation-dependent.",
+      "options": {
+        "0": "No. Check the size and range on the implementation.",
+        "1": "Yes. The system bit width forces int to occupy 4 bytes.",
+        "2": "Yes, because sizeof(char) is always 1."
+      },
+      "feedback": {
+        "1": "Different ABIs can choose different integer layouts. C11 does not mandate one layout.",
+        "2": "The C byte used for char does not determine how many such bytes an int occupies."
+      }
+    },
+    "q-low-widths-3": {
+      "prompt": "n has type uint_least32_t. Which <inttypes.h> macro prints it as unsigned decimal?",
+      "explanation": "The standard format macro for this type matches its underlying representation across implementations.",
+      "options": {
+        "0": "PRIu32",
+        "1": "PRIuLEAST32",
+        "2": "PRIdLEAST32"
+      },
+      "feedback": {
+        "0": "This macro is for the optional exact-width type uint32_t.",
+        "2": "d selects signed decimal output."
+      }
+    },
+    "q-low-signedness-1": {
+      "prompt": "After ++n executes for unsigned int n = UINT_MAX;, what is the value of n?",
+      "explanation": "An unsigned result is reduced modulo one more than the type's maximum value.",
+      "options": {
+        "0": "UINT_MAX",
+        "1": "0",
+        "2": "Undefined"
+      },
+      "feedback": {
+        "0": "C11 unsigned arithmetic wraps instead of saturating at the maximum.",
+        "2": "Unsigned wraparound is defined by the standard."
+      }
+    },
+    "q-low-signedness-2": {
+      "prompt": "If signed int n is already INT_MAX, how can you check whether incrementing it would be safe?",
+      "explanation": "Check whether the result is representable before adding. Skip the increment if the check fails.",
+      "options": {
+        "0": "Compute n + 1 and see whether it is negative",
+        "1": "Assume n wraps the same way unsigned does",
+        "2": "First check n < INT_MAX"
+      },
+      "feedback": {
+        "0": "Signed overflow would already have happened by the time you check the result.",
+        "1": "C11 does not define wrapping for signed overflow."
+      }
+    },
+    "q-low-signedness-3": {
+      "prompt": "Assuming there is no output error, what does this comparison print?",
+      "explanation": "The left operand -1 has type int. The comparison converts it to unsigned int, yielding UINT_MAX, which is not less than 1u.",
+      "options": {
+        "0": "0",
+        "1": "1",
+        "2": "It depends on the exact width of unsigned"
+      },
+      "feedback": {
+        "1": "In mathematical integers -1 is less than 1, but C converts the operands to their common type before comparing them.",
+        "2": "UINT_MAX exceeds 1 on every conforming C11 implementation, so the result does not depend on the exact width."
+      }
+    },
+    "q-low-pointer-conversion-1": {
+      "prompt": "What argument should you pass to %p to print the address held in int *p?",
+      "explanation": "%p expects a void * argument. The printed representation is implementation-defined.",
+      "options": {
+        "0": "(void *)p",
+        "1": "*p",
+        "2": "(unsigned)p"
+      },
+      "feedback": {
+        "1": "This dereferences p to produce an int and can itself be invalid if p does not point to a live object.",
+        "2": "An integer argument does not have the type that %p expects."
+      }
+    },
+    "q-low-pointer-conversion-2": {
+      "prompt": "Every conforming C11 implementation must provide uintptr_t.",
+      "explanation": "uintptr_t is an optional unsigned integer type that supports round-tripping a valid void *.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "0": "An implementation need not provide the type. Use UINTPTR_MAX for conditional compilation."
+      }
+    },
+    "q-low-pointer-conversion-3": {
+      "prompt": "After converting a void * that points to an object to uintptr_t, you add one to the integer and convert it back. What does the standard guarantee?",
+      "explanation": "The round-trip guarantee applies to the unchanged integer representation and does not extend to the result of integer arithmetic.",
+      "options": {
+        "0": "The address advances by one byte and can be dereferenced",
+        "1": "The address is automatically aligned for the original object type",
+        "2": "There is no guarantee that the result is a valid address for the next byte"
+      },
+      "feedback": {
+        "0": "Byte-pointer arithmetic is governed by the object's actual bounds. Integer encodings provide no equivalent guarantee.",
+        "1": "Converting the integer does not ensure suitable alignment or that an accessible object exists there."
+      }
+    },
+    "q-low-undefined-1": {
+      "prompt": "What does C11 guarantee about reading a[2] when a is declared as int a[2]?",
+      "explanation": "Index 2 is one past the end of the array. That position cannot be dereferenced to read a value.",
+      "options": {
+        "0": "It always reads the next variable",
+        "1": "The behavior is undefined, so there is no reliable result",
+        "2": "It always throws an exception"
+      },
+      "feedback": {
+        "0": "The standard does not require a neighboring accessible object to exist or be read.",
+        "2": "Some executions may fail, but the standard does not require an exception."
+      }
+    },
+    "q-low-undefined-2": {
+      "prompt": "a has type int and value 12. Complete the condition to prevent integer division by zero.",
+      "explanation": "Verify that the divisor is nonzero before entering the block that performs division.",
+      "options": {
+        "0": "a != 0",
+        "1": "d >= 0",
+        "2": "d != 0"
+      },
+      "feedback": {
+        "0": "a is the dividend. The condition places no restriction on d.",
+        "1": "This condition still permits d to be zero."
+      }
+    },
+    "q-low-undefined-3": {
+      "prompt": "Under C11, how is the signedness of plain char determined?",
+      "explanation": "Plain char has the range and behavior of either signed char or unsigned char. The choice is implementation-defined.",
+      "options": {
+        "0": "It is implementation-defined and must be documented",
+        "1": "Any use of char triggers undefined behavior",
+        "2": "Plain char is always signed"
+      },
+      "feedback": {
+        "1": "C11 explicitly permits implementations to make this choice.",
+        "2": "C11 permits plain char to behave like unsigned char as well."
+      }
+    },
+    "q-low-memory-safety-1": {
+      "prompt": "Which condition best verifies that index can access an element of a nonempty array of capacity elements?",
+      "explanation": "Valid indices range from 0 through capacity - 1, and size_t cannot represent negative indices.",
+      "options": {
+        "0": "index < capacity (both are size_t)",
+        "1": "index <= capacity",
+        "2": "index != 0"
+      },
+      "feedback": {
+        "1": "An index equal to capacity is one past the last element.",
+        "2": "Zero is a valid index, and other indices can still exceed the array bounds."
+      }
+    },
+    "q-low-memory-safety-2": {
+      "prompt": "Both count and elem have type size_t, and elem is nonzero. Complete the check to prevent their product from exceeding the size_t range.",
+      "explanation": "Divide first to find the maximum safe count, then compare.",
+      "options": {
+        "0": "count * elem > SIZE_MAX",
+        "1": "count > SIZE_MAX / elem",
+        "2": "count > SIZE_MAX - elem"
+      },
+      "feedback": {
+        "0": "This multiplies first, so the operation or conversion may already exceed the allowed range. A narrow size_t can also be promoted to int.",
+        "2": "The subtraction bound applies to addition. This calculation is a product."
+      }
+    },
+    "q-low-memory-safety-3": {
+      "prompt": "A function borrows the address of a caller's buffer. When must it stop accessing the buffer through that address?",
+      "explanation": "Borrowing does not extend the object's lifetime. Stop accessing it before it is freed or otherwise reaches the end of its lifetime.",
+      "options": {
+        "0": "Only when the address becomes NULL",
+        "1": "Only after the buffer is overwritten",
+        "2": "Before the buffer's lifetime ends"
+      },
+      "feedback": {
+        "0": "A dangling pointer does not automatically become null.",
+        "1": "Whether or not the bytes have been overwritten cannot make an object whose lifetime has ended accessible."
+      }
+    },
+    "q-low-volatile-1": {
+      "prompt": "Can volatile make it safe for two threads to increment a shared variable with ++?",
+      "explanation": "volatile does not combine the read, modification, and write into one atomic operation or synchronize threads.",
+      "options": {
+        "0": "No. ++ still requires an appropriate atomic operation or a lock.",
+        "1": "Yes. Accessing memory each time makes it atomic.",
+        "2": "Yes, as long as the variable is unsigned."
+      },
+      "feedback": {
+        "1": "Preserving individual accesses cannot prevent another thread from intervening.",
+        "2": "Choosing an integer type does not eliminate a data race."
+      }
+    },
+    "q-low-volatile-2": {
+      "prompt": "Which qualifier requests volatile access semantics for this ordinary user-space demonstration variable?",
+      "explanation": "volatile asks the implementation to apply its rules for accesses to volatile objects.",
+      "options": {
+        "0": "const",
+        "1": "volatile",
+        "2": "static"
+      },
+      "feedback": {
+        "0": "const restricts writes and does not provide volatile access semantics.",
+        "2": "static affects storage duration or linkage without providing volatile access semantics."
+      }
+    },
+    "q-low-volatile-3": {
+      "prompt": "An MMIO register is accessed through a volatile pointer. What else should you verify in the device and platform documentation?",
+      "explanation": "volatile describes access semantics in C. Devices and architectures can impose additional access requirements.",
+      "options": {
+        "0": "Nothing. Every device can be accessed exactly like ordinary RAM.",
+        "1": "Only whether the variable name is correct",
+        "2": "Supported access widths, ordering rules, and any required barriers"
+      },
+      "feedback": {
+        "0": "Register reads and writes can trigger device behavior, and platform requirements differ.",
+        "1": "A variable name tells you nothing about mapping, alignment, access width, or bus ordering."
+      }
+    }
+  }
+}

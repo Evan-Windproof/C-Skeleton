@@ -1,0 +1,532 @@
+{
+  "module": {
+    "title": "Pointers and Memory",
+    "description": "Use addresses to understand object access, array boundaries, and pointer lifetimes."
+  },
+  "lessons": {
+    "declaration": {
+      "title": "Addresses and Pointer Declarations",
+      "summary": "A variable occupies storage during its lifetime, and its address identifies that storage. A pointer variable stores an address. The declaration int *p makes p a pointer to int. Write int *p = &value to make it point to value. Before accessing an object through a pointer, check that it points to a live object of the appropriate type. Never read an uninitialized pointer or dereference a null pointer.",
+      "detail": "In a declaration, the asterisk belongs to a particular declarator. In int *p, q; only p is a pointer and q is an ordinary integer. Changing which object a pointer points to leaves the original object's value intact. NULL represents the absence of a target.",
+      "diagram": [
+        "Pointer variable p",
+        "Stores &value",
+        "int object value = 42"
+      ],
+      "exampleLines": [
+        "Line 5 creates the integer object value.",
+        "Line 6 takes its address and initializes p.",
+        "Line 7 reads the integer through p."
+      ],
+      "deepExampleLines": [
+        "p initially stores the address of left, so dereferencing p yields 4.",
+        "p = &right changes the address stored in p.",
+        "Dereferencing p again reads right. The value of left is unchanged."
+      ]
+    },
+    "dereference": {
+      "title": "Address-of and Dereference",
+      "summary": "The unary & operator takes a variable's address. The unary * operator applied to a pointer expression accesses the object it points to. Reading *p reads that object, and putting *p on the left side of an assignment can modify it. The asterisk serves a different purpose in a declaration than in an expression. Make sure the target is alive and, for a write, modifiable. When debugging, first identify the target, then trace the write.",
+      "detail": "In *p = 12, the program evaluates p to obtain an address, then stores 12 in the int object at that address. In p = &other, the assignment changes the address held in p itself. The two assignments write to different objects.",
+      "diagram": [
+        "p stores &value",
+        "*p = 12",
+        "value changes from 7 to 12"
+      ],
+      "exampleLines": [
+        "Lines 5–6 create value and make p point to it.",
+        "Line 7 changes value through *p.",
+        "Line 8 reads value directly, yielding the same result as reading *p."
+      ],
+      "deepExampleLines": [
+        "reader and writer are separate pointer variables.",
+        "Both currently point to the same object. The write goes through writer.",
+        "reader still points to that object, so it sees the new value."
+      ]
+    },
+    "parameters": {
+      "title": "Pointers as Function Parameters",
+      "summary": "C passes function arguments by value. When a pointer is passed, the function receives a copy of its value. Assigning a new address to the parameter leaves the caller's pointer intact, while dereferencing the copy still reaches the original object. This lets the function modify a caller's variable. Before calling it, verify that the target is valid and modifiable, or use a function that explicitly handles null pointers.",
+      "detail": "In increment(&value), the parameter p receives a copy of &value. Writing to *p changes value, and the change remains after the function returns. To change the caller's pointer variable itself, pass the address of that variable, for example through an int ** parameter.",
+      "diagram": [
+        "value in main",
+        "p in increment stores &value",
+        "(*p)++ modifies value"
+      ],
+      "exampleLines": [
+        "Lines 3–6 define increment and increment the object through the pointer.",
+        "Line 11 passes the address of value.",
+        "Line 12 reads the modified value."
+      ],
+      "deepExampleLines": [
+        "Each parameter receives a copy of an object's address.",
+        "Save the old value on the left so the first assignment does not discard it.",
+        "The caller supplies two live, modifiable int objects."
+      ]
+    },
+    "arithmetic": {
+      "title": "Pointer Arithmetic",
+      "summary": "Adding one to a pointer to an array element advances it by one element. The result must point into the same array or exactly one past its end. A one-past pointer makes a useful stopping point for traversal and cannot be dereferenced. Subtracting pointers into the same array, including the one-past position, gives their distance in elements.",
+      "detail": "For int a[3], a + 3 is a valid one-past pointer. Subtract one to get &a[2], which can be dereferenced to access the last element. The type of a pointer difference is ptrdiff_t, and the difference must be representable in that type.",
+      "diagram": [
+        "a + 0 → 10",
+        "a + 1 → 20",
+        "a + 2 → 30",
+        "a + 3 → one past the end"
+      ],
+      "exampleLines": [
+        "Line 5 creates an array with three elements.",
+        "Line 6 forms a one-past pointer without accessing that position.",
+        "Line 7 steps back to the last element and dereferences the pointer."
+      ],
+      "deepExampleLines": [
+        "first points to the second element.",
+        "The one-past pointer end is used to measure the distance.",
+        "The difference is three elements in the same array. Use %td to print a ptrdiff_t."
+      ]
+    },
+    "arrays": {
+      "title": "Arrays and Pointers",
+      "summary": "An array stores its elements contiguously. A pointer variable holds an address. In most expressions, an array converts to a pointer to its first element, as when an array is passed to a function that accepts a pointer. The conversion carries no length information. Applied to an array object, sizeof gives the size of the entire array. Applied to a pointer, it gives the size of the pointer itself.",
+      "detail": "For int a[3], &a has type int (*)[3] and points to the whole array. In most expressions, a converts to int * and points to the first element. A function parameter written as int a[] is adjusted to int *, so pass the length separately.",
+      "diagram": [
+        "Array a → [3, 6, 9]",
+        "Converts to &a[0]",
+        "sizeof a gives the size of the whole array"
+      ],
+      "exampleLines": [
+        "Line 5 declares the array and initializes its three elements.",
+        "Line 6 stores the first element's address in p.",
+        "Line 7 computes the element count from the array size and reads the second element through p."
+      ],
+      "deepExampleLines": [
+        "values is an array in main, so its object size can be used to calculate its element count.",
+        "The array converts to a pointer to its first element in the call, so count is passed separately.",
+        "The loop in sum uses count to bound the index."
+      ]
+    },
+    "ptr-double": {
+      "title": "Pointers to Pointers",
+      "summary": "A pointer to a pointer holds the address of a pointer object. An int *p can point to an int, and an int **pp can point to an int * object. Dereferencing pp once gives access to p, and dereferencing again can reach the original integer. To let a function change what the caller's pointer points to, pass that pointer variable's address. At each level, verify that the pointer points to a live object.",
+      "detail": "If pp = &p, then *pp = &right makes p point to right. After that, **pp = 9 changes right through p. In an interface with an output parameter int **out, writing to *out requires out to point to a modifiable pointer object. Accessing **out also requires the inner pointer to point to a valid int.",
+      "diagram": [
+        "pp stores &p",
+        "*pp refers to pointer object p",
+        "**pp refers to the integer p points to"
+      ],
+      "exampleLines": [
+        "p holds an integer's address, while pp holds a pointer object's address.",
+        "The first dereference follows pp to p, and the second follows p to value.",
+        "The assignment changes value without changing the address stored in p."
+      ],
+      "deepExampleLines": [
+        "&p has type int ** and is passed by value to slot.",
+        "*slot refers to the caller's p, so the assignment makes p point to right.",
+        "Neither integer object is written."
+      ]
+    },
+    "ptr-array-types": {
+      "title": "Arrays of Pointers and Pointers to Arrays",
+      "summary": "An array of pointers stores several pointers contiguously. A pointer to an array holds one address that refers to an entire array. To read the declaration, watch the parentheses. Square brackets usually bind to the name first. Grouping the asterisk with the name declares a pointer to an array. Arrays of pointers hold several addresses, while pointers to arrays are useful for stepping through the rows of a two-dimensional array with a fixed number of columns.",
+      "detail": "In int *p[4], [4] binds to p first, making it an array of four int * elements. In int (*p)[4], * binds to p first, making it a pointer to an array of four int elements. Adding one to the latter pointer advances it by an entire row. The result must remain within the enclosing array or one past its end, where it cannot be dereferenced.",
+      "diagram": [
+        "In int *refs[2], refs[0] selects an address",
+        "In int (*row)[2], *row accesses an entire row",
+        "(*row)[1] selects an integer from that row"
+      ],
+      "exampleLines": [
+        "refs stores the addresses of the second and first elements of values, in that order.",
+        "row points to an array of two int elements.",
+        "*refs[0] first selects a pointer, while (*row)[0] first selects the entire row."
+      ],
+      "deepExampleLines": [
+        "grid converts to a pointer to its first row, which has type int[3].",
+        "++row moves to the second element of the outer array, which is the second row.",
+        "Index 2 in the second row yields 6."
+      ]
+    },
+    "ptr-lifetime": {
+      "title": "Object Lifetimes and Null Pointers",
+      "summary": "A pointer access is valid only while its target object is alive and the access stays within the allowed bounds. A null pointer explicitly indicates that there is no target. You can test for it, but cannot dereference it. Once an object's lifetime ends, pointers to it can no longer access it. Track who provides the object, when its lifetime ends, and where its address is copied.",
+      "detail": "A pointer variable can outlive its target. For example, if an outer variable holds the address of an automatic variable in an inner block, the pointer value becomes indeterminate on leaving the block. Testing p != NULL cannot establish safety. Freeing dynamically allocated storage also ends the object's lifetime. Assigning NULL to one pointer clears that reference. Other copies must be handled separately.",
+      "diagram": [
+        "p is initialized to NULL and has no target",
+        "p can be dereferenced once it points to a live object",
+        "Clear the reference before the target's lifetime ends"
+      ],
+      "exampleLines": [
+        "NULL indicates that there is no target, so the first block only compares the pointer.",
+        "&value gives the valid address of a live object.",
+        "The program knows where the target came from and that it is still alive."
+      ],
+      "deepExampleLines": [
+        "local is alive inside the inner block.",
+        "After reading the value, set p to a known null pointer before leaving the block.",
+        "Outside the block, only the known null value is tested."
+      ]
+    },
+    "ptr-review": {
+      "title": "Pointer Review",
+      "summary": "A search function brings addresses, arrays, bounds, and lifetimes together. The caller supplies a live array and its length. The function visits only valid indices and returns the address of the matching element, or a null pointer if it finds no match. The caller checks the result before reading through it. This distinguishes an element's location, the value stored there, and the range promised by the interface.",
+      "detail": "The returned pointer borrows storage from the caller's array. The function allocates no memory, and free cannot be used on an element of an array with automatic storage duration. The const int * return type prevents writes through that result and does not extend the object's lifetime. Traverse the array using an index and a count, or use a starting pointer and the one-past endpoint of the same array.",
+      "diagram": [
+        "The caller supplies an array and its element count",
+        "The search visits elements 0 through count - 1",
+        "A match returns the element's address. No match returns NULL."
+      ],
+      "exampleLines": [
+        "find uses count to bound every access.",
+        "It returns &values[i], an address in an array still alive in main.",
+        "The caller checks for a match before dereferencing the result."
+      ],
+      "deepExampleLines": [
+        "end is a one-past pointer used to stop the loop.",
+        "Before each dereference, the loop checks that p has not reached end.",
+        "Adding one advances p by one int element."
+      ]
+    }
+  },
+  "questions": {
+    "p01": {
+      "prompt": "Which declaration makes p a pointer to int?",
+      "explanation": "int *p declares p as a pointer to int.",
+      "options": {
+        "0": "int p;",
+        "1": "int *p;",
+        "2": "int **p;"
+      },
+      "feedback": {
+        "0": "This declares p as an int object.",
+        "2": "This declares a pointer to a pointer to int."
+      }
+    },
+    "p02": {
+      "prompt": "Fill in the blank so that p points to x.",
+      "explanation": "Applying & to the int object x produces an int *.",
+      "options": {
+        "0": "x",
+        "1": "&x",
+        "2": "*x"
+      },
+      "feedback": {
+        "0": "x produces an integer value. The value 8 here is not a null pointer constant.",
+        "2": "x is an integer, so it cannot be dereferenced."
+      }
+    },
+    "p03": {
+      "prompt": "In the declaration below, both p and q are pointers.",
+      "explanation": "The asterisk belongs only to the declarator for p. q is an int.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "0": "The comma separates two declarators. The declarator for q has no asterisk."
+      }
+    },
+    "p04": {
+      "prompt": "What is printed when these three lines run inside a function?",
+      "explanation": "*p = 9 changes x, the object that p points to.",
+      "options": {
+        "0": "4",
+        "1": "9",
+        "2": "An address"
+      },
+      "feedback": {
+        "0": "4 is the original value.",
+        "2": "%d prints an integer, and the argument is x."
+      }
+    },
+    "p05": {
+      "prompt": "If p is a null pointer, evaluating *p to read a value is valid.",
+      "explanation": "Dereferencing a null pointer to read a value has undefined behavior.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "0": "A null pointer points to no object that can be read."
+      }
+    },
+    "p06": {
+      "prompt": "What does this snippet print when run inside a function?",
+      "explanation": "p is first redirected to y, so *p = 8 changes only y.",
+      "options": {
+        "0": "8 2",
+        "1": "1 8",
+        "2": "8 8"
+      },
+      "feedback": {
+        "0": "p no longer points to x when the assignment runs.",
+        "2": "The write through p only affects its current target."
+      }
+    },
+    "p07": {
+      "prompt": "Fill in the blank so that set changes x.",
+      "explanation": "set takes an int *, so pass the address of x.",
+      "options": {
+        "0": "x",
+        "1": "*x",
+        "2": "&x"
+      },
+      "feedback": {
+        "0": "The integer value does not identify the location of the original variable.",
+        "1": "x is an integer, so it cannot be dereferenced."
+      }
+    },
+    "p08": {
+      "prompt": "A pointer argument to a C function is passed by value.",
+      "explanation": "The parameter receives a copy of the address, which can still be used to modify the original object.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "1": "Writing to the pointed-to object is distinct from changing the caller's pointer variable."
+      }
+    },
+    "p09": {
+      "prompt": "What is the value of *p in the caller after the snippet runs?",
+      "explanation": "choose only updates its local copy p. The caller's p still points to x.",
+      "options": {
+        "0": "1",
+        "1": "2",
+        "2": "It cannot be determined"
+      },
+      "feedback": {
+        "1": "Changing the caller's p would require access to the pointer variable through its address.",
+        "2": "x is still in scope, and the caller's p is unchanged."
+      }
+    },
+    "p10": {
+      "prompt": "What does this printf call print?",
+      "explanation": "a + 1 points to the second int element.",
+      "options": {
+        "0": "3",
+        "1": "6",
+        "2": "9"
+      },
+      "feedback": {
+        "0": "a + 0 points to the first element.",
+        "2": "a + 2 points to the third element."
+      }
+    },
+    "p11": {
+      "prompt": "For int a[3], which expression legally forms a one-past pointer?",
+      "explanation": "Index 3 is exactly one past the end of this three-element array.",
+      "options": {
+        "0": "a + 2",
+        "1": "a + 3",
+        "2": "a + 4"
+      },
+      "feedback": {
+        "0": "Index 2 refers to the last element.",
+        "2": "This goes beyond the permitted one-past position."
+      }
+    },
+    "p12": {
+      "prompt": "For int a[4], what is the value of (a + 4) - (a + 1)?",
+      "explanation": "Pointers into the same array, including one past its end, can be subtracted. Their difference is measured in elements.",
+      "options": {
+        "0": "3",
+        "1": "4",
+        "2": "Undefined because one pointer is one past the end"
+      },
+      "feedback": {
+        "1": "4 is the offset from the beginning. The first element in this subtraction is at offset 1.",
+        "2": "Forming a one-past pointer and subtracting pointers do not dereference the one-past position."
+      }
+    },
+    "p13": {
+      "prompt": "In most expressions, an array converts to a pointer to its first element.",
+      "explanation": "The initialization int *p = a; is an example of this conversion.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "1": "sizeof and unary & are exceptions, but ordinary pointer initialization performs the conversion."
+      }
+    },
+    "p14": {
+      "prompt": "Which expression always gives the number of elements of int a[5] in the scope where the array is declared?",
+      "explanation": "Divide the size of the whole array by the size of one element.",
+      "options": {
+        "0": "sizeof a",
+        "1": "sizeof a / sizeof a[0]",
+        "2": "sizeof &a / sizeof a[0]"
+      },
+      "feedback": {
+        "0": "This is the array's size in bytes. It cannot portably serve as the element count.",
+        "2": "&a is a pointer, so sizeof measures the size of that pointer."
+      }
+    },
+    "p15": {
+      "prompt": "In a function parameter declaration, what type is int a[] adjusted to?",
+      "explanation": "An array parameter declaration is adjusted to a pointer to its element type.",
+      "options": {
+        "0": "int *",
+        "1": "int (*)[]",
+        "2": "It keeps its array type"
+      },
+      "feedback": {
+        "1": "int (*)[] is a pointer to an array, which requires a different declaration.",
+        "2": "The function receives a pointer because this is a parameter declaration."
+      }
+    },
+    "q-ptr-double-1": {
+      "prompt": "Given int *p, which type can store &p?",
+      "explanation": "&p takes the address of an int * object, adding another level of indirection.",
+      "options": {
+        "0": "int **",
+        "1": "int *",
+        "2": "int"
+      },
+      "feedback": {
+        "1": "int * points to an int object, while p is itself a pointer object.",
+        "2": "int stores integer values and cannot directly store &p."
+      }
+    },
+    "q-ptr-double-2": {
+      "prompt": "What does the code print?",
+      "explanation": "*pp = &right changes p, so *p now accesses right. left stays unchanged.",
+      "options": {
+        "0": "2 6",
+        "1": "6 2",
+        "2": "6 6"
+      },
+      "feedback": {
+        "0": "The assignment changes what p points to. It does not swap the integers.",
+        "2": "The value of right is never written to left."
+      }
+    },
+    "q-ptr-double-3": {
+      "prompt": "Which first argument lets set_target update the caller's pointer p?",
+      "explanation": "The int **slot parameter needs the address of p so that *slot refers to p itself.",
+      "options": {
+        "0": "p",
+        "1": "*p",
+        "2": "&p"
+      },
+      "feedback": {
+        "0": "p has type int *, a pointer to an integer.",
+        "1": "*p has type int. Here p is null, so there is also no target to read."
+      }
+    },
+    "q-ptr-array-types-1": {
+      "prompt": "What does int *p[4]; declare?",
+      "explanation": "[4] binds to p first, making p an array whose elements have type int *.",
+      "options": {
+        "0": "A pointer to a four-element int array",
+        "1": "An array of four int elements",
+        "2": "An array of four int * elements"
+      },
+      "feedback": {
+        "0": "Use int (*p)[4] to group the name with the asterisk first.",
+        "1": "The asterisk makes each element a pointer."
+      }
+    },
+    "q-ptr-array-types-2": {
+      "prompt": "Complete the declaration so that row holds the address of the entire array int values[4].",
+      "explanation": "&values has type pointer to int[4]. The parentheses preserve that grouping.",
+      "options": {
+        "0": "int (*row)[4]",
+        "1": "int *row[4]",
+        "2": "int *row"
+      },
+      "feedback": {
+        "1": "This declares an array of four pointers.",
+        "2": "This can hold a pointer to a single int, such as &values[0]."
+      }
+    },
+    "q-ptr-array-types-3": {
+      "prompt": "What does this expression print when row points to the first row?",
+      "explanation": "row + 1 advances by one three-element row. Dereferencing it gives the second row, where index 1 contains 5.",
+      "options": {
+        "0": "2",
+        "1": "5",
+        "2": "4"
+      },
+      "feedback": {
+        "0": "2 is in the first row. row + 1 has already advanced to the second row.",
+        "2": "4 is at index 0 of the second row."
+      }
+    },
+    "q-ptr-lifetime-1": {
+      "prompt": "Which operation is valid for an initialized null pointer p?",
+      "explanation": "A null pointer can be used in an equality comparison. It has no target to dereference.",
+      "options": {
+        "0": "Read *p",
+        "1": "Compute p + 1 to reach the next element",
+        "2": "Test p == NULL"
+      },
+      "feedback": {
+        "0": "A null pointer points to no object, so reading through it has undefined behavior.",
+        "1": "A null pointer points to no array element, so this pointer arithmetic is invalid."
+      }
+    },
+    "q-ptr-lifetime-2": {
+      "prompt": "After leaving the block that defines the automatic variable x, an earlier copy of &x can still be used to read x.",
+      "explanation": "The lifetime of x has ended. Saving its address cannot extend that lifetime.",
+      "options": {
+        "0": "True",
+        "1": "False"
+      },
+      "feedback": {
+        "0": "The original object no longer exists, so the saved address cannot be used to access it."
+      }
+    },
+    "q-ptr-lifetime-3": {
+      "prompt": "Two pointers point to the same object. After freeing it, what happens when one pointer is assigned NULL?",
+      "explanation": "The two pointers are separate objects that store addresses. Resetting one does not write to the other.",
+      "options": {
+        "0": "The other pointer automatically becomes NULL",
+        "1": "Only the pointer assigned NULL gets a known null value",
+        "2": "The object remains alive"
+      },
+      "feedback": {
+        "0": "Copying an address does not link the two pointer variables.",
+        "2": "A remaining copy of the address does not extend the object's lifetime."
+      }
+    },
+    "q-ptr-review-1": {
+      "prompt": "How should the caller handle NULL returned by a pointer-based search?",
+      "explanation": "The interface uses a null pointer to indicate no match. Test the result before trying to read the target.",
+      "options": {
+        "0": "Read *hit and assume that it yields 0",
+        "1": "Increment hit to continue the search",
+        "2": "Handle the no-match case without reading *hit"
+      },
+      "feedback": {
+        "0": "A null pointer has no target, and dereferencing it has undefined behavior.",
+        "1": "A null pointer is not associated with any array for this arithmetic."
+      }
+    },
+    "q-ptr-review-2": {
+      "prompt": "data has count elements. Complete the condition so the loop does not read data[count].",
+      "explanation": "Use a strict upper bound so that only valid indices are read.",
+      "options": {
+        "0": "i < count",
+        "1": "i <= count",
+        "2": "i < count + 1"
+      },
+      "feedback": {
+        "1": "The loop still runs when i equals count, which is past the last element.",
+        "2": "The condition also permits index count, and count + 1 may wrap for a sufficiently large unsigned count."
+      }
+    },
+    "q-ptr-review-3": {
+      "prompt": "find returns the address of an element in the caller's array with automatic storage duration. What is true after leaving the block that contains the array?",
+      "explanation": "The result only borrows an address within the array. The elements cease to exist when the array's lifetime ends.",
+      "options": {
+        "0": "The result of find keeps the matching element alive on the heap",
+        "1": "The result can no longer be used to access the element",
+        "2": "Calling free on the address first transfers control over its lifetime to the caller"
+      },
+      "feedback": {
+        "0": "This search neither creates a new object nor allocates storage.",
+        "2": "free only accepts null pointers or valid allocation results. An element in an array with automatic storage duration cannot be freed."
+      }
+    }
+  }
+}
