@@ -1,6 +1,6 @@
 # C Skeleton
 
-网站：https://evanwindproof.top/C-Skeleton/
+网站：https://c-skeleton.evanwindproof.top/
 
 C Skeleton 是面向 C 语言初学者和系统编程学习者的静态课程网站。用简短的解释、可运行的示例和即时反馈，帮助你从识别代码结构，逐步过渡到读懂内存行为和独立编写代码。课程主要以 C11 为基准。
 
